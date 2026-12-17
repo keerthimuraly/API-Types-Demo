@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuickBite · API demo</title>
+<meta name="claude:search" content="An interactive teaching demo of a fictional food ordering app called QuickBite, shown in a phone frame beside a live API inspector. Tap through restaurants, cart, order, payment and live tracking and watch each REST, GraphQL, SOAP, gRPC, webhook, WebSocket, streaming and WebRTC request and response appear. Works like a network tab or Postman next to a food delivery app.">
+<style>
+:root{
+  --g900:#153818;--g800:#1d4e21;--g700:#29672c;--g600:#348a38;--g500:#4aa34e;--g300:#a8d29a;--g200:#cfe5c5;--g100:#e6f1df;--g50:#f4f8f1;
+  --ink:#16211a;--muted:#5f7064;--line:#dbe6d6;
+  --amber:#e9990f;--red:#d6433b;--blue:#2d6cd3;--purple:#7650d1;--teal:#0f978b;--pink:#d1338c;--brown:#99683a;--cyan:#0d93b1;--indigo:#4a55c8;
+  --code:#0f1712;--code2:#152019;--cink:#dbe6de;--cmute:#89998e;
+  --ifs:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);background:radial-gradient(1200px 600px at 10% -10%,#e2efda,transparent),linear-gradient(160deg,#eef5ea,#f7faf5 50%,#e8f1e2);font-size:14px;overflow:hidden}
+button{font:inherit;cursor:pointer}
+code,pre,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace}
+/* ---------- top bar ---------- */
+.top{height:60px;display:flex;align-items:center;gap:14px;padding:0 20px;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 4px 18px -14px rgba(20,60,25,.5)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:36px;height:36px}
+.brand .wm{font-weight:800;font-size:22px;letter-spacing:-.02em}
+.brand .wm span{color:var(--g600)}
+.brand .tg{font-size:12px;font-weight:600;color:var(--muted);border-left:1px solid var(--line);padding-left:10px;margin-left:2px}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px;border-radius:20px;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.pill i{width:9px;height:9px;border-radius:50%;background:#aab;display:inline-block}
+.pill.live{background:#e7f6e6;border-color:#9fd39b;color:var(--g800)}
+.pill.live i{background:#2fae3b;box-shadow:0 0 0 4px rgba(47,174,59,.18);animation:blink 1.6s infinite}
+.pill.demo{background:#fff6e2;border-color:#f1cf86;color:#8a5a00}
+.pill.demo i{background:var(--amber)}
+@keyframes blink{50%{opacity:.35}}
+.ctl{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.ctl select{height:32px;border-radius:9px;border:1px solid var(--line);padding:0 8px;font:inherit;font-weight:700;color:var(--ink);background:#fff}
+.btn{height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:12.5px;color:var(--ink)}
+.btn:hover{border-color:var(--g300);background:var(--g50)}
+.btn.sm{height:28px;padding:0 9px}
+/* ---------- layout ---------- */
+.main{display:flex;gap:22px;height:calc(100% - 60px);padding:16px 20px}
+.left{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px}
+.right{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.cap{font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--g700)}
+/* ---------- phone ---------- */
+.phone{position:relative;width:378px;height:clamp(560px,calc(100vh - 112px),800px);border-radius:48px;background:#101611;padding:11px;box-shadow:0 30px 60px -28px rgba(15,50,20,.6),inset 0 0 0 2px #2b332d}
+.phone:before{content:"";position:absolute;top:18px;left:50%;width:110px;height:26px;margin-left:-55px;border-radius:20px;background:#101611;z-index:20}
+.screen{position:relative;width:100%;height:100%;border-radius:38px;background:var(--g50);overflow:hidden}
+.sbar{position:absolute;top:0;left:0;right:0;height:46px;display:flex;align-items:center;justify-content:space-between;padding:6px 26px 0 30px;font-size:13px;font-weight:700;z-index:15;pointer-events:none}
+.sbar .ic{display:flex;gap:5px;align-items:center}
+.sbar .ic b{display:inline-block;width:16px;height:9px;border:1.5px solid var(--ink);border-radius:3px;position:relative}
+.sbar .ic b:after{content:"";position:absolute;inset:1px;right:4px;background:var(--ink);border-radius:1px}
+.scr{position:absolute;inset:0;padding-top:46px;display:flex;flex-direction:column;background:var(--g50);transform:translateX(100%);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s;pointer-events:none}
+.scr.on{transform:none;opacity:1;pointer-events:auto}
+.scr.back{transform:translateX(-30%);opacity:0}
+.body{flex:1;overflow-y:auto;padding:4px 16px 90px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.bnav{position:absolute;left:10px;right:10px;bottom:10px;height:58px;border-radius:20px;background:#fff;display:flex;align-items:center;justify-content:space-around;box-shadow:0 10px 24px -12px rgba(20,60,25,.4);z-index:12}
+.bnav button{position:relative;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--muted)}
+.bnav button svg{width:22px;height:22px}
+.bnav button.on{color:var(--g700)}
+.bnav .badge{position:absolute;top:-4px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10.5px;line-height:17px;text-align:center}
+.bnav .badge:empty{display:none}
+.hd{display:flex;align-items:center;gap:10px;padding:6px 16px 10px}
+.hd .loc{flex:1;min-width:0}
+.hd .loc small{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.hd .loc b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.round{width:38px;height:38px;border-radius:50%;border:0;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px -8px rgba(20,60,25,.5);flex:none}
+.round svg{width:20px;height:20px}
+.search{display:flex;align-items:center;gap:8px;height:42px;padding:0 14px;border-radius:14px;background:#fff;border:1px solid var(--line);color:var(--muted);font-size:13px;margin-bottom:12px}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:12px}
+.chips span{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--ink)}
+.chips span i{width:50px;height:50px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:24px;box-shadow:0 4px 10px -8px rgba(20,60,25,.5)}
+.offer{position:relative;border-radius:18px;padding:14px 16px;background:linear-gradient(120deg,var(--g800),var(--g600));color:#fff;margin-bottom:14px;overflow:hidden}
+.offer b{display:block;font-size:19px;letter-spacing:-.01em}
+.offer small{display:block;font-size:12px;opacity:.9;margin-top:3px}
+.offer:after{content:"\1F957";position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:52px}
+.sec{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.sec h3{margin:0;font-size:15.5px}
+.tog{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--muted);border:0;background:none;padding:0}
+.tog i{width:32px;height:18px;border-radius:10px;background:#c9d4c4;position:relative;transition:background .2s}
+.tog i:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .2s}
+.tog.on{color:var(--pink)}
+.tog.on i{background:var(--pink)}
+.tog.on i:after{left:16px}
+.rc{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;border-radius:16px;border:1px solid transparent;background:#fff;margin-bottom:10px;box-shadow:0 6px 16px -14px rgba(20,60,25,.6);transition:border-color .2s,transform .2s}
+.rc:hover{border-color:var(--g300);transform:translateY(-1px)}
+.rc .em{flex:none;width:62px;height:62px;border-radius:14px;background:var(--g100);display:flex;align-items:center;justify-content:center;font-size:32px}
+.rc .tx{flex:1;min-width:0}
+.rc .tx b{display:block;font-size:14.5px}
+.rc .tx .cu{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.rc .meta{display:flex;gap:10px;align-items:center;margin-top:6px;font-size:12px;font-weight:700;color:var(--ink)}
+.star{display:inline-flex;align-items:center;gap:3px;color:#fff;background:var(--g600);border-radius:6px;padding:1px 6px;font-size:11.5px}
+.rc.light .em{background:#fbe6f2}
+.rc.light{border-color:#f3c4df}
+.gqlnote{font-size:11.5px;color:var(--pink);font-weight:700;background:#fdf0f7;border:1px dashed #efb3d5;border-radius:10px;padding:7px 10px;margin-bottom:10px;display:none}
+.gqlnote.on{display:block}
+.rhero{display:flex;gap:12px;align-items:center;background:#fff;border-radius:18px;padding:12px;margin-bottom:12px}
+.rhero .em{width:66px;height:66px;border-radius:16px;background:var(--g100);display:flex;align-items:center;justify-content:center;font-size:36px;flex:none}
+.rhero b{display:block;font-size:17px}
+.rhero small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.mi{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.mi .vg{flex:none;width:14px;height:14px;border:1.5px solid var(--g600);border-radius:3px;display:flex;align-items:center;justify-content:center}
+.mi .vg:after{content:"";width:6px;height:6px;border-radius:50%;background:var(--g600)}
+.mi .vg.nv{border-color:#b6452f}.mi .vg.nv:after{background:#b6452f}
+.mi .nm{flex:1;min-width:0}
+.mi .nm b{display:block;font-size:13.5px}
+.mi .nm span{font-size:12.5px;color:var(--muted);font-weight:600}
+.add{height:32px;min-width:74px;border-radius:10px;border:1.5px solid var(--g600);background:#fff;color:var(--g700);font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center;gap:6px}
+.add.has{background:var(--g700);color:#fff;border-color:var(--g700)}
+.del{width:32px;height:32px;border-radius:10px;border:1px solid #f0c9c6;background:#fff4f3;color:var(--red);display:flex;align-items:center;justify-content:center}
+.del svg{width:16px;height:16px}
+.bar{position:absolute;left:12px;right:12px;bottom:78px;height:52px;border-radius:16px;background:var(--g700);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:800;font-size:13.5px;border:0;box-shadow:0 12px 24px -12px rgba(20,70,25,.7);z-index:11;transform:translateY(140%);transition:transform .3s}
+.bar.on{transform:none}
+.card{background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.card h4{margin:0 0 8px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.row{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;padding:4px 0}
+.row.t{font-weight:800;font-size:15px;border-top:1px dashed var(--line);margin-top:4px;padding-top:8px}
+textarea.addr,input.txt{width:100%;border:1px solid var(--line);border-radius:12px;padding:9px 11px;font:inherit;font-size:13px;resize:none;background:var(--g50)}
+.big{width:100%;height:50px;border-radius:15px;border:0;background:var(--g700);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 12px 24px -14px rgba(20,70,25,.8)}
+.big:disabled{opacity:.55;cursor:default}
+.big.alt{background:#fff;color:var(--g800);border:1.5px solid var(--g600);box-shadow:none}
+.ok{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0 4px}
+.ok .tick{width:58px;height:58px;border-radius:50%;background:var(--g600);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:0 0 0 8px var(--g100)}
+.ok b{font-size:18px;margin-top:12px}
+.ok small{color:var(--muted);font-size:12.5px;margin-top:3px}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.wait{display:none;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:var(--g800);background:var(--g100);border-radius:12px;padding:10px 12px;margin-top:10px}
+.wait.on{display:flex}
+.wait .spin{border-color:rgba(41,103,44,.25);border-top-color:var(--g700)}
+.map{position:relative;height:190px;border-radius:18px;overflow:hidden;background:#eaf3e5;margin-bottom:12px}
+.map svg{width:100%;height:100%}
+.eta{position:absolute;right:12px;top:12px;width:66px;height:66px;border-radius:50%;background:var(--g700);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:17px;line-height:1;box-shadow:0 0 0 6px rgba(41,103,44,.2)}
+.eta small{font-size:10px;font-weight:700;opacity:.9;margin-top:3px}
+.lvtag{position:absolute;left:12px;top:12px;display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:var(--purple);background:#fff;border-radius:12px;padding:4px 9px}
+.lvtag i{width:7px;height:7px;border-radius:50%;background:var(--purple);animation:blink 1.2s infinite}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;display:flex;align-items:center;gap:10px;padding:7px 0 7px 2px;font-size:13.5px;font-weight:600;color:#9aa89e}
+.tl li:not(:last-child):after{content:"";position:absolute;left:12px;top:30px;width:2px;height:16px;background:#d6e0d1}
+.tl li i{width:22px;height:22px;border-radius:50%;border:2px solid #cdd8c8;background:#fff;flex:none;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;color:#fff}
+.tl li.done{color:var(--ink)}
+.tl li.done i{background:var(--g600);border-color:var(--g600)}
+.tl li.done:not(:last-child):after{background:var(--g500)}
+.tl li.now i{box-shadow:0 0 0 5px rgba(52,138,56,.22)}
+.tl li em{margin-left:auto;font-style:normal;font-size:11.5px;color:var(--muted);font-weight:600}
+.rider{display:flex;align-items:center;gap:10px}
+.av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--g600),var(--g800));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.rider .tx{flex:1;min-width:0}
+.rider .tx b{display:block;font-size:14px}
+.rider .tx small{display:block;font-size:11.5px;color:var(--muted)}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.act{height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
+.act:hover{border-color:var(--g300);background:var(--g50)}
+.act .tgx{font-size:9.5px;font-weight:800;letter-spacing:.05em;border-radius:6px;padding:1px 5px;color:#fff}
+.msgs{display:flex;flex-direction:column;gap:8px}
+.msg{max-width:82%;padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.4;background:#fff;align-self:flex-start;border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end;background:var(--g700);color:#fff;border-bottom-left-radius:16px;border-bottom-right-radius:5px}
+.msg .cur{display:inline-block;width:7px;height:13px;background:var(--cyan);vertical-align:-2px;animation:blink .8s infinite;margin-left:2px}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.quick button{border:1px solid var(--g300);background:#fff;color:var(--g800);border-radius:14px;padding:6px 10px;font-size:12px;font-weight:700}
+.chatin{position:absolute;left:12px;right:12px;bottom:78px;display:flex;gap:8px;z-index:11}
+.chatin input{flex:1;height:44px;border-radius:14px;border:1px solid var(--line);padding:0 12px;font:inherit;font-size:13px;background:#fff}
+.chatin button{width:44px;height:44px;border-radius:14px;border:0;background:var(--g700);color:#fff;font-size:18px}
+.callbox{display:flex;flex-direction:column;align-items:center;text-align:center;padding:6px 0}
+.callbox .av{width:78px;height:78px;font-size:26px;box-shadow:0 0 0 10px var(--g100)}
+.callbox b{margin-top:14px;font-size:18px}
+.callbox small{color:var(--muted);font-size:12.5px;margin-top:2px}
+.wave{display:flex;gap:4px;align-items:center;height:30px;margin:10px 0}
+.wave i{width:4px;height:8px;border-radius:2px;background:var(--indigo);opacity:.35}
+.wave.on i{opacity:1;animation:wv 1s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.4s}.wave i:nth-child(6){animation-delay:.5s}.wave i:nth-child(7){animation-delay:.6s}
+@keyframes wv{50%{height:26px}}
+.steps{list-style:none;margin:6px 0 0;padding:0;text-align:left;width:100%}
+.steps li{display:flex;gap:9px;align-items:flex-start;font-size:12.5px;padding:6px 0;color:#9aa89e;font-weight:600}
+.steps li i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid #cfd9ca;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:10px;font-weight:800}
+.steps li.done{color:var(--ink)}
+.steps li.done i{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.steps li small{display:block;color:var(--muted);font-weight:500;font-size:11.5px}
+.hang{width:56px;height:56px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:22px;margin-top:6px}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:70%;background:#fff;border-radius:24px 24px 0 0;padding:18px 18px 24px;transform:translateY(105%);transition:transform .3s;z-index:16;box-shadow:0 -20px 40px -20px rgba(20,60,25,.5);overflow:auto}
+.sheet.on{transform:none}
+.sheet h4{margin:0 0 4px;font-size:16px}
+.sheet .x{position:absolute;right:14px;top:12px;border:0;background:var(--g100);border-radius:50%;width:30px;height:30px}
+.ptoast{position:absolute;left:14px;right:14px;top:52px;z-index:18;padding:10px 12px;border-radius:14px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;transform:translateY(-140%);opacity:0;transition:.3s}
+.ptoast.on{transform:none;opacity:1}
+.ptoast.bad{background:var(--red)}
+.ptoast.good{background:var(--g700)}
+.hint{font-size:11.5px;color:var(--muted);text-align:center;max-width:360px;line-height:1.45}
+/* ---------- inspector ---------- */
+.insp{font-size:var(--ifs);display:flex;flex-direction:column;gap:12px;min-height:0;flex:1}
+.flow{display:flex;align-items:center;gap:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 10px 26px -22px rgba(20,60,25,.6)}
+.fn{flex:none;width:clamp(120px,15vw,170px);display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:14px;border:1.5px solid var(--line);background:var(--g50);transition:.3s}
+.fn .ic{flex:none;width:34px;height:34px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+.fn b{display:block;font-size:.92em;line-height:1.15}
+.fn small{display:block;font-size:.76em;color:var(--muted);font-weight:600;margin-top:2px}
+.fn.hot{border-color:var(--g500);background:#eaf6e6;box-shadow:0 0 0 4px rgba(74,163,78,.15)}
+.fn.blocked{border-color:var(--red);background:#fdeceb;box-shadow:0 0 0 4px rgba(214,67,59,.14)}
+.fn.dim{opacity:.38}
+.fa{position:relative;flex:1;min-width:30px;height:34px}
+.fa:before{content:"";position:absolute;left:4px;right:4px;top:50%;height:2px;background:#cfdcc9}
+.fa:after{content:"";position:absolute;right:2px;top:50%;margin-top:-5px;border:5px solid transparent;border-left:7px solid #cfdcc9}
+.fa .lab{position:absolute;left:0;right:0;top:-3px;text-align:center;font-size:.74em;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px}
+.fa .dot{position:absolute;top:50%;left:4px;width:11px;height:11px;margin-top:-5.5px;border-radius:50%;background:var(--g600);opacity:0}
+.fa.go .dot{animation:go .55s ease-in forwards}
+.fa.back .dot{background:var(--blue);animation:bk .55s ease-out forwards}
+@keyframes go{0%{left:4px;opacity:1}100%{left:calc(100% - 14px);opacity:1}}
+@keyframes bk{0%{left:calc(100% - 14px);opacity:1}100%{left:4px;opacity:1}}
+.fres{flex:none;margin-left:12px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:110px}
+.stb{display:inline-flex;align-items:center;gap:6px;font-family:ui-monospace,Consolas,Menlo,monospace;font-weight:800;font-size:.86em;border-radius:9px;padding:4px 9px;background:#eef2ec;color:var(--muted)}
+.stb.s2{background:#e2f5e1;color:#1f7a2a}.stb.s4{background:#fde7e5;color:#b3261e}.stb.s5{background:#fde7e5;color:#b3261e}.stb.s1{background:#ede7fb;color:var(--purple)}.stb.s0{background:#fde7e5;color:#b3261e}
+.tags{display:flex;gap:5px}
+.tag{display:inline-flex;align-items:center;font-size:.72em;font-weight:800;letter-spacing:.04em;color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.t-REST{background:var(--g600)}.t-GraphQL{background:var(--pink)}.t-SOAP{background:var(--brown)}.t-gRPC{background:var(--teal)}.t-Webhook{background:var(--amber)}.t-WebSocket{background:var(--purple)}.t-Streaming{background:var(--cyan)}.t-WebRTC{background:var(--indigo)}
+.acc{display:inline-flex;font-size:.72em;font-weight:800;border-radius:6px;padding:2px 7px;border:1px solid var(--line);color:var(--muted);background:#fff;text-transform:capitalize}
+.acc.partner{border-color:#e8c78a;color:#8a5a00;background:#fff8e8}.acc.private{border-color:#f0b9b4;color:#a3261e;background:#fff2f1}.acc.composite{border-color:#b9c4f0;color:#3c46a8;background:#f2f4ff}.acc.customer{border-color:#a9d29b;color:var(--g800);background:#f0f8ec}
+.detail{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pane{min-height:0;display:flex;flex-direction:column;background:var(--code);border-radius:18px;overflow:hidden;color:var(--cink);box-shadow:0 16px 34px -26px rgba(10,30,15,.9)}
+.ph{flex:none;display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--code2);border-bottom:1px solid #223027;font-weight:800;font-size:.8em;letter-spacing:.1em;text-transform:uppercase;color:var(--cmute)}
+.ph .sp{flex:1}
+.ph button{border:1px solid #2c3b31;background:#1b2820;color:var(--cink);border-radius:8px;font-size:.92em;font-weight:700;padding:3px 8px;letter-spacing:0;text-transform:none}
+.pb{flex:1;overflow:auto;padding:12px 14px;font-family:ui-monospace,"Cascadia Code",Consolas,Menlo,monospace;font-size:.9em;line-height:1.55}
+.pb .line1{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;font-size:1.04em;margin-bottom:10px;word-break:break-all}
+.m{display:inline-flex;align-items:center;font-weight:800;font-size:.82em;border-radius:6px;padding:2px 7px;color:#fff;font-family:inherit}
+.m-GET{background:#2f9e44}.m-POST{background:#2d6cd3}.m-PUT{background:#e0850b}.m-DELETE{background:#d6433b}.m-WS{background:var(--purple)}.m-RPC{background:var(--teal)}.m-RTC{background:var(--indigo)}.m-EVENT{background:var(--amber)}
+.hdrs{margin:0 0 10px;padding:8px 10px;border-radius:10px;background:#16211a}
+.hdrs div{white-space:pre-wrap;word-break:break-all}
+.hdrs .hk{color:#8fd3a8}
+.hdrs .hv{color:var(--cink)}
+.hdrs .hv.key{color:#ffd27a;font-weight:700}
+.lbl{font-size:.74em;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--cmute);margin:6px 0 5px}
+pre.js{margin:0;white-space:pre-wrap;word-break:break-word}
+.k{color:#8fd3a8}.s{color:#f3c27a}.n{color:#8ab8f6}.b{color:#f290b2}.nl{color:#c9a0f5}.xt{color:#8fd3a8}.xa{color:#f3c27a}
+.note{margin-top:10px;padding:8px 10px;border-radius:10px;background:#1d2a21;color:#cfe3d4;font-family:"Segoe UI",system-ui,sans-serif;font-size:.86em;line-height:1.45;border-left:3px solid var(--g500)}
+.note.warn{border-left-color:var(--amber)}
+.note.bad{border-left-color:var(--red)}
+.frames{display:flex;flex-direction:column;gap:6px}
+.fr{padding:6px 8px;border-radius:8px;background:#16211a;border-left:3px solid var(--purple)}
+.fr .ft{color:var(--cmute);font-size:.84em}
+.chunks{display:flex;flex-wrap:wrap;gap:4px}
+.chunks span{background:#14303a;color:#9fe6f5;border-radius:5px;padding:1px 5px}
+.empty{color:var(--cmute);font-family:"Segoe UI",system-ui,sans-serif;line-height:1.6}
+.empty b{color:var(--cink)}
+.bottom{flex:none;height:clamp(190px,32vh,300px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.tabs{flex:none;display:flex;align-items:center;gap:4px;padding:8px 10px 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:8px 12px 9px;font-weight:800;font-size:.86em;color:var(--muted);border-bottom:2.5px solid transparent}
+.tabs button.on{color:var(--g700);border-bottom-color:var(--g600)}
+.tabs .sp{flex:1}
+.tabs .tsz{display:flex;gap:4px;padding-bottom:6px}
+.tabc{flex:1;min-height:0;overflow:auto;display:none}
+.tabc.on{display:block}
+.li{display:grid;grid-template-columns:42px 92px 64px minmax(0,1fr) auto 64px minmax(120px,230px);align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid #eef3ec;background:#fff;padding:7px 12px;text-align:left;font-size:.9em}
+.li:hover{background:var(--g50)}
+.li.sel{background:#eaf5e6}
+.li .no{font-weight:800;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
+.li .p{font-family:ui-monospace,Consolas,monospace;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .ms{color:var(--muted);font-weight:600;text-align:right;font-size:.92em}
+.li .who{color:var(--muted);font-weight:700;font-size:.86em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .who.ext{color:var(--amber)}
+.lab{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.lb{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid var(--line);background:var(--g50);border-radius:12px;padding:9px 11px;font-size:.88em}
+.lb:hover{border-color:var(--g300);background:#eef7ea}
+.lb b{font-size:1em}
+.lb .pth{color:var(--muted);font-size:.9em;font-family:ui-monospace,Consolas,monospace}
+.lb .row2{display:flex;gap:5px;align-items:center}
+.gql{grid-column:1/-1;display:flex;gap:10px;align-items:stretch}
+.gql textarea{flex:1;min-height:88px;border-radius:12px;border:1px solid var(--line);padding:9px 11px;font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:#fdf7fb;color:var(--ink)}
+.gql .gb{display:flex;flex-direction:column;gap:6px;width:210px}
+.gql .gb p{margin:0;font-size:.82em;color:var(--muted);line-height:1.4}
+.cheat{width:100%;border-collapse:collapse;font-size:.9em}
+.cheat th,.cheat td{text-align:left;padding:8px 12px;border-bottom:1px solid #eef3ec;vertical-align:top}
+.cheat th{position:sticky;top:0;background:#fff;font-size:.78em;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.cheat td:first-child{white-space:nowrap}
+.cheat code{background:var(--g100);border-radius:5px;padding:1px 5px;font-size:.92em}
+.keys{padding:10px 12px;font-size:.86em;color:var(--muted);border-top:1px solid #eef3ec}
+.keys code{background:var(--g100);border-radius:5px;padding:1px 6px;color:var(--ink)}
+@media (max-width:1100px){body{overflow:auto}.main{flex-direction:column;height:auto}.right{min-height:900px}.detail{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="brand">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#29672c"/><path d="M8.5 20.5h23a11.5 11.5 0 0 1-23 0z" fill="#fff"/><path d="M14 16.5c0-2.6 2.6-2.6 2.6-5.2M20 16.5c0-2.6 2.6-2.6 2.6-5.2M26 16.5c0-2.6 2.6-2.6 2.6-5.2" stroke="#cfe5c5" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="20" cy="31.6" r="1.4" fill="#cfe5c5"/></svg>
+    <div class="wm">Quick<span>Bite</span></div>
+    <div class="tg">API demo &middot; Module 9</div>
+  </div>
+  <div class="sp"></div>
+  <button class="pill demo" id="mode" title="Click to look for the server again"><i></i><span>Looking for the server&hellip;</span></button>
+  <label class="ctl">API key
+    <select id="keysel">
+      <option value="customer">Customer app key</option>
+      <option value="partner">Partner key</option>
+      <option value="none">No key</option>
+      <option value="wrong">Wrong key</option>
+    </select>
+  </label>
+  <button class="btn" id="reset">Reset demo</button>
+</div>
+
+<div class="main">
+  <div class="left">
+    <div class="phone"><div class="screen" id="screen">
+      <div class="sbar"><span>9:41</span><span class="ic"><svg width="16" height="11" viewBox="0 0 16 11"><rect x="0" y="7" width="3" height="4" rx="1"/><rect x="4.3" y="5" width="3" height="6" rx="1"/><rect x="8.6" y="2.5" width="3" height="8.5" rx="1"/><rect x="12.9" y="0" width="3" height="11" rx="1"/></svg><b></b></span></div>
+
+      <!-- HOME -->
+      <section class="scr on" id="scr-home">
+        <div class="hd">
+          <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="#29672c" stroke-width="2.2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>
+          <div class="loc"><small>Deliver to</small><b>Indiranagar, Bengaluru</b></div>
+          <div class="round"><svg viewBox="0 0 24 24" fill="none" stroke="#16211a" stroke-width="2"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 21h4"/></svg></div>
+        </div>
+        <div class="body" id="home-body">
+          <div class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search restaurants, dishes&hellip;</div>
+          <div class="chips"><span><i>&#x1F957;</i>Healthy</span><span><i>&#x1F354;</i>Burgers</span><span><i>&#x1F355;</i>Pizza</span><span><i>&#x1F35B;</i>Biryani</span><span><i>&#x1F965;</i>South Indian</span></div>
+          <div class="offer"><b>Free delivery today</b><small>On your first QuickBite order &middot; demo offer</small></div>
+          <div class="sec"><h3>Restaurants near you</h3><button class="tog" id="gqltog" title="Load the list with GraphQL and ask only for the fields the card shows"><i></i>Light cards &middot; GraphQL</button></div>
+          <div class="gqlnote" id="gqlnote">GraphQL asked only for <b>name, emoji, rating, delivery time</b>. Cuisine and price were never sent.</div>
+          <div id="rlist"></div>
+        </div>
+      </section>
+
+      <!-- RESTAURANT -->
+      <section class="scr" id="scr-rest">
+        <div class="hd"><button class="round" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="#16211a" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><div class="loc"><small>Menu</small><b id="rest-title">Restaurant</b></div></div>
+        <div class="body"><div class="rhero" id="rest-hero"></div><div id="menu"></div></div>
+        <button class="bar" id="cartbar"><span id="cartbar-l">0 items</span><span>View cart &rarr;</span></button>
+      </section>
+
+      <!-- CART -->
+      <section class="scr" id="scr-cart">
+        <div class="hd"><button class="round" data-go="back"><svg viewBox="0 0 24 24" fill="none" stroke="#16211a" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><div class="loc"><small>Your cart</small><b id="cart-title">Cart</b></div></div>
+        <div class="body" id="cart-body"></div>
+      </section>
+
+      <!-- ORDER / PAYMENT -->
+      <section class="scr" id="scr-order">
+        <div class="hd"><div class="loc"><small>Checkout</small><b id="order-title">Order</b></div></div>
+        <div class="body" id="order-body"></div>
+      </section>
+
+      <!-- TRACKING -->
+      <section class="scr" id="scr-track">
+        <div class="hd"><button class="round" data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="#16211a" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><div class="loc"><small>Live order tracking</small><b id="track-title">Order</b></div></div>
+        <div class="body">
+          <div class="map">
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" id="mapsvg">
+              <rect width="100" height="100" fill="#e9f3e4"/>
+              <path d="M0 30H100M0 62H100M24 0V100M56 0V100M82 0V100" stroke="#fff" stroke-width="3.2"/>
+              <path d="M0 88 C30 70 60 96 100 76" stroke="#cfe6f5" stroke-width="5" fill="none"/>
+              <polyline points="18,74 30,70 38,58 52,54 60,42 70,36 80,26" fill="none" stroke="#348a38" stroke-width="1.6" stroke-dasharray="3 2.4" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div style="position:absolute;left:18%;top:74%;transform:translate(-50%,-100%);font-size:22px">&#x1F4CD;</div>
+            <div style="position:absolute;left:80%;top:26%;transform:translate(-50%,-80%);font-size:22px">&#x1F3E0;</div>
+            <div id="ridermk" style="position:absolute;left:18%;top:74%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px rgba(118,80,209,.35);display:flex;align-items:center;justify-content:center;font-size:18px;transition:left .7s linear,top .7s linear">&#x1F6F5;</div>
+            <div class="lvtag" id="livetag"><i></i>LIVE &middot; WebSocket</div>
+            <div class="eta" id="eta">--<small>mins</small></div>
+          </div>
+          <div class="card"><ul class="tl" id="tl"></ul></div>
+          <div class="card" id="ridercard"><div class="rider"><div class="av" id="rav">--</div><div class="tx"><b id="rname">Finding a rider&hellip;</b><small id="rmeta">The Delivery service picks one for you</small></div></div>
+            <div class="acts">
+              <button class="act" id="btn-call">&#x1F4DE; Call rider <span class="tgx t-WebRTC">WebRTC</span></button>
+              <button class="act" id="btn-help">&#x1F4AC; Help chat <span class="tgx t-Streaming">STREAM</span></button>
+              <button class="act" id="btn-pull">&#x1F504; Check status <span class="tgx t-REST">REST</span></button>
+              <button class="act" id="btn-sum">&#x1F9FE; Summary <span class="tgx" style="background:var(--indigo)">COMPOSITE</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HELP CHAT -->
+      <section class="scr" id="scr-chat">
+        <div class="hd"><button class="round" data-go="back"><svg viewBox="0 0 24 24" fill="none" stroke="#16211a" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><div class="loc"><small>QuickBite help &middot; streams its answer</small><b>Help chat</b></div></div>
+        <div class="body"><div class="msgs" id="msgs"></div>
+          <div class="quick"><button data-q="Where is my order?">Where is my order?</button><button data-q="How do refunds work?">How do refunds work?</button><button data-q="Suggest something veg">Suggest something veg</button></div>
+        </div>
+        <form class="chatin" id="chatform"><input id="chatin" placeholder="Ask the help bot&hellip;" autocomplete="off"><button type="submit">&#x27A4;</button></form>
+      </section>
+
+      <!-- CALL (WebRTC) -->
+      <section class="scr" id="scr-call">
+        <div class="hd"><button class="round" id="call-back"><svg viewBox="0 0 24 24" fill="none" stroke="#16211a" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg></button><div class="loc"><small>In-app call &middot; WebRTC</small><b>Call your rider</b></div></div>
+        <div class="body"><div class="callbox">
+          <div class="av" id="cav">RK</div><b id="cname">Rider</b><small id="cstate">Connecting&hellip;</small>
+          <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <ul class="steps" id="csteps"></ul>
+          <div class="msgs" id="cmsgs" style="width:100%;margin-top:8px"></div>
+          <button class="hang" id="hang" title="Hang up">&#x2715;</button>
+        </div></div>
+      </section>
+
+      <div class="sheet" id="sheet"><button class="x" id="sheet-x">&#x2715;</button><div id="sheet-c"></div></div>
+      <div class="ptoast" id="ptoast"></div>
+      <nav class="bnav">
+        <button class="on" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</button>
+        <button data-nav="cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11h11l2-8H6.3"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Cart<span class="badge" id="badge"></span></button>
+        <button data-nav="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Orders</button>
+        <button data-nav="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Help</button>
+      </nav>
+    </div></div>
+    <div class="hint">Fictional demo app for teaching. No real restaurants, riders or payments.</div>
+  </div>
+
+  <div class="right">
+    <div class="insp" id="insp">
+      <div class="flow" id="flow">
+        <div class="fn" id="fn-a"><span class="ic" id="fn-a-i">&#x1F4F1;</span><span><b id="fn-a-b">QuickBite app</b><small id="fn-a-s">client</small></span></div>
+        <div class="fa" id="fa-1"><span class="lab" id="fa-1-l">request</span><i class="dot"></i></div>
+        <div class="fn" id="fn-g"><span class="ic">&#x1F6E1;&#xFE0F;</span><span><b>API gateway</b><small id="fn-g-s">checks key &middot; routes</small></span></div>
+        <div class="fa" id="fa-2"><span class="lab" id="fa-2-l"></span><i class="dot"></i></div>
+        <div class="fn" id="fn-c"><span class="ic" id="fn-c-i">&#x2699;&#xFE0F;</span><span><b id="fn-c-b">Service API</b><small id="fn-c-s">waiting</small></span></div>
+        <div class="fres"><span class="stb" id="fr-st">&mdash;</span><span class="tags" id="fr-tags"></span></div>
+      </div>
+      <div class="detail">
+        <div class="pane"><div class="ph">Request<span class="sp"></span><button id="copycurl" title="Copy this request as a curl command">Copy as curl</button></div><div class="pb" id="req"><div class="empty"><b>Every tap in the app shows its API call here.</b><br>Open a restaurant, add a dish, place the order and pay. Watch the request go out and the response come back.</div></div></div>
+        <div class="pane"><div class="ph">Response<span class="sp"></span><span id="res-ms"></span></div><div class="pb" id="res"><div class="empty">The server&rsquo;s answer appears here: status code, headers and the JSON (or XML) body.</div></div></div>
+      </div>
+      <div class="bottom">
+        <div class="tabs">
+          <button class="on" data-tab="log">Call log <span id="logn"></span></button>
+          <button data-tab="lab">Access &amp; API lab</button>
+          <button data-tab="cheat">Cheat sheet</button>
+          <span class="sp"></span>
+          <span class="tsz"><button class="btn sm" id="fsdn">A&minus;</button><button class="btn sm" id="fsup">A+</button></span>
+        </div>
+        <div class="tabc on" id="tab-log"></div>
+        <div class="tabc" id="tab-lab">
+          <div class="lab">
+            <button class="lb" data-lab="public"><span class="row2"><span class="acc">public</span><span class="tag t-REST">REST</span></span><b>Public API: no key needed</b><span class="pth">GET /restaurants</span></button>
+            <button class="lb" data-lab="nokey"><span class="row2"><span class="acc customer">customer</span><span class="tag t-REST">REST</span></span><b>Call without a key &rarr; 401</b><span class="pth">GET /cart (no X-API-Key)</span></button>
+            <button class="lb" data-lab="wrongkey"><span class="row2"><span class="acc customer">customer</span><span class="tag t-REST">REST</span></span><b>Call with a wrong key &rarr; 403</b><span class="pth">GET /cart (X-API-Key: wrong)</span></button>
+            <button class="lb" data-lab="partner"><span class="row2"><span class="acc partner">partner</span><span class="tag t-REST">REST</span></span><b>Partner API with the partner key</b><span class="pth">GET /partner/orders?restaurant_id=101</span></button>
+            <button class="lb" data-lab="partnerbad"><span class="row2"><span class="acc partner">partner</span><span class="tag t-REST">REST</span></span><b>Partner API with the customer key &rarr; 403</b><span class="pth">GET /partner/orders</span></button>
+            <button class="lb" data-lab="private"><span class="row2"><span class="acc private">private</span><span class="tag t-REST">REST</span></span><b>Private API from outside &rarr; 403</b><span class="pth">POST /internal/delivery/assign</span></button>
+            <button class="lb" data-lab="composite"><span class="row2"><span class="acc composite">composite</span><span class="tag t-REST">REST</span></span><b>Composite API: three answers in one</b><span class="pth">GET /orders/{id}/summary</span></button>
+            <button class="lb" data-lab="soap"><span class="row2"><span class="acc">external</span><span class="tag t-SOAP">SOAP</span></span><b>Send an XML envelope to the bank</b><span class="pth">POST /soap/bank</span></button>
+            <button class="lb" data-lab="wsdl"><span class="row2"><span class="acc">external</span><span class="tag t-SOAP">SOAP</span></span><b>See the bank&rsquo;s contract (WSDL)</b><span class="pth">GET /soap/bank?wsdl</span></button>
+            <button class="lb" data-lab="hook"><span class="row2"><span class="acc">webhook</span><span class="tag t-Webhook">Webhook</span></span><b>Fake webhook with no signature &rarr; 401</b><span class="pth">POST /webhooks/payment</span></button>
+            <div class="gql">
+              <textarea id="gqlq" spellcheck="false">{
+  restaurants {
+    name
+    rating
+    deliveryTime
+  }
+}</textarea>
+              <div class="gb"><button class="btn" id="gqlrun" style="height:38px;background:var(--pink);color:#fff;border-color:var(--pink)">Run GraphQL query</button><p>Add or remove fields (try <code>priceForOne</code>, <code>menu { name price }</code>) and run again: you get exactly what you asked for.</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="tabc" id="tab-cheat">
+          <table class="cheat">
+            <tr><th>Style</th><th>One word</th><th>In QuickBite</th><th>Where to click</th></tr>
+            <tr><td><span class="tag t-REST">REST</span></td><td>Simple</td><td>Restaurants, cart, orders: <code>GET</code> <code>POST</code> <code>PUT</code> <code>DELETE</code></td><td>Any screen in the app</td></tr>
+            <tr><td><span class="tag t-SOAP">SOAP</span></td><td>Strict</td><td>Payment API records the payment with the bank, in XML</td><td>Pay &rarr; watch the log, or the lab</td></tr>
+            <tr><td><span class="tag t-gRPC">gRPC</span></td><td>Fast</td><td>Order service asks Delivery service: <code>AssignRider()</code> (simulated)</td><td>Appears after payment</td></tr>
+            <tr><td><span class="tag t-GraphQL">GraphQL</span></td><td>Exact</td><td>Restaurant cards ask only for the fields they show</td><td>Home &rarr; &ldquo;Light cards&rdquo;, or the lab</td></tr>
+            <tr><td><span class="tag t-Webhook">Webhook</span></td><td>Notify</td><td>Payment provider calls <code>POST /webhooks/payment</code> by itself</td><td>Pay &rarr; after about 2 seconds</td></tr>
+            <tr><td><span class="tag t-WebSocket">WebSocket</span></td><td>Live</td><td>Order status and rider location pushed on one open line</td><td>Tracking screen</td></tr>
+            <tr><td><span class="tag t-Streaming">Streaming</span></td><td>Word by word</td><td>Help chat answer arrives in small pieces</td><td>Tracking &rarr; Help chat</td></tr>
+            <tr><td><span class="tag t-WebRTC">WebRTC</span></td><td>Direct</td><td>Server only introduces the two phones, then they talk directly</td><td>Tracking &rarr; Call rider</td></tr>
+          </table>
+          <div class="keys">Postman / curl: base URL <code id="baseurl">http://127.0.0.1:8000</code> &middot; customer key <code>qb_customer_demo_key</code> &middot; partner key <code>qb_partner_demo_key</code> &middot; header name <code>X-API-Key</code></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* =========================================================================
+   QuickBite demo - front end
+   Live mode: talks to the real API server (python main.py).
+   Demo mode: no server found, so a built-in simulator answers the same way.
+   ========================================================================= */
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const isoNow = () => new Date().toISOString().slice(0, 19);
+const rid = () => Math.random().toString(36).slice(2, 10);
+
+const KEYS = { customer: "qb_customer_demo_key", partner: "qb_partner_demo_key", none: null, wrong: "qb_wrong_key_123" };
+const STATUS_TEXT = { 0: "No answer", 101: "Switching Protocols", 200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 409: "Conflict", 422: "Unprocessable", 500: "Server Error", 501: "Not Implemented" };
+const ROUTES = [
+  ["/restaurants", "Restaurant API", "public", "REST"], ["/graphql", "Restaurant API (GraphQL)", "public", "GraphQL"],
+  ["/cart", "Cart API", "customer", "REST"], ["/orders", "Order API", "customer", "REST"], ["/payments", "Payment API", "customer", "REST"],
+  ["/help", "Help chat API", "customer", "Streaming"], ["/partner", "Partner API", "partner", "REST"],
+  ["/internal", "Delivery API (internal)", "private", "REST"], ["/webhooks", "Payment API (webhook)", "webhook", "Webhook"],
+  ["/soap", "Bank (outside QuickBite)", "external", "SOAP"], ["/demo", "Demo helper", "public", "REST"], ["/health", "Gateway", "public", "REST"]];
+const ICON = { "QuickBite app": "\u{1F4F1}", "Restaurant API": "\u{1F37D}\uFE0F", "Restaurant API (GraphQL)": "\u{1F37D}\uFE0F", "Cart API": "\u{1F6D2}", "Order API": "\u{1F9FE}",
+  "Payment API": "\u{1F4B3}", "Payment API (webhook)": "\u{1F4B3}", "QuickBite Payment API": "\u{1F4B3}", "Help chat API": "\u{1F4AC}", "Partner API": "\u{1F91D}",
+  "Delivery API (internal)": "\u{1F512}", "Bank (outside QuickBite)": "\u{1F3E6}", "Bank (older system)": "\u{1F3E6}", "Payment provider": "\u{1F4E8}",
+  "Order service": "\u{1F9FE}", "Delivery service": "\u{1F6F5}", "Tracking API": "\u{1F4CD}", "Your phone": "\u{1F4F1}", "Rider's phone": "\u{1F6F5}",
+  "Postman": "\u{1F9D1}\u200D\u{1F4BB}", "curl": "\u{1F9D1}\u200D\u{1F4BB}", "Python script": "\u{1F40D}", "Browser": "\u{1F310}", "Client": "\u{1F310}", "Demo helper": "\u{1F9F9}", "Gateway": "\u{1F6E1}\uFE0F" };
+function routeFor(path) {
+  const p = path.split("?")[0];
+  for (const [prefix, service, access, style] of ROUTES)
+    if (p === prefix || p.startsWith(prefix + "/")) return { service, access: p.endsWith("/summary") ? "composite" : access, style };
+  return { service: "Server", access: "public", style: "REST" };
+}
+
+/* ---------------- shared demo data (same as the server) ---------------- */
+const RESTAURANTS = [
+  { id: 101, name: "Green Bowl Kitchen", cuisine: "Healthy, Salads", rating: 4.6, delivery_time: "25-30 mins", price_for_one: 250, area: "Indiranagar", address: "12, 100 Feet Road, Indiranagar, Bengaluru", emoji: "\u{1F957}" },
+  { id: 102, name: "Burger Barn", cuisine: "Burgers, Fast food", rating: 4.4, delivery_time: "20-25 mins", price_for_one: 200, area: "Koramangala", address: "5th Block, Koramangala, Bengaluru", emoji: "\u{1F354}" },
+  { id: 103, name: "Pizza Piazza", cuisine: "Pizza, Italian", rating: 4.5, delivery_time: "30-35 mins", price_for_one: 300, area: "HSR Layout", address: "27th Main, HSR Layout, Bengaluru", emoji: "\u{1F355}" },
+  { id: 104, name: "Spice Route", cuisine: "Biryani, North Indian", rating: 4.3, delivery_time: "35-40 mins", price_for_one: 350, area: "Jayanagar", address: "4th Block, Jayanagar, Bengaluru", emoji: "\u{1F35B}" },
+  { id: 105, name: "Dosa Corner", cuisine: "South Indian, Breakfast", rating: 4.7, delivery_time: "15-20 mins", price_for_one: 150, area: "Malleshwaram", address: "8th Cross, Malleshwaram, Bengaluru", emoji: "\u{1F965}" }];
+const MENUS = {
+  101: [{ id: 1, name: "Paneer Power Bowl", price: 249, veg: true }, { id: 2, name: "Quinoa Crunch Salad", price: 229, veg: true }, { id: 3, name: "Grilled Chicken Bowl", price: 289, veg: false }, { id: 4, name: "Cold-pressed Juice", price: 119, veg: true }],
+  102: [{ id: 11, name: "Classic Veg Burger", price: 149, veg: true }, { id: 12, name: "Crispy Chicken Burger", price: 189, veg: false }, { id: 13, name: "Peri-peri Fries", price: 99, veg: true }, { id: 14, name: "Chocolate Shake", price: 129, veg: true }],
+  103: [{ id: 21, name: "Margherita Pizza", price: 249, veg: true }, { id: 22, name: "Farmhouse Pizza", price: 329, veg: true }, { id: 23, name: "Garlic Breadsticks", price: 129, veg: true }, { id: 24, name: "Tiramisu Cup", price: 149, veg: true }],
+  104: [{ id: 31, name: "Hyderabadi Veg Biryani", price: 249, veg: true }, { id: 32, name: "Chicken Dum Biryani", price: 299, veg: false }, { id: 33, name: "Paneer Tikka", price: 229, veg: true }, { id: 34, name: "Gulab Jamun (2 pcs)", price: 79, veg: true }],
+  105: [{ id: 41, name: "Masala Dosa", price: 99, veg: true }, { id: 42, name: "Ghee Podi Idli", price: 89, veg: true }, { id: 43, name: "Filter Coffee", price: 49, veg: true }, { id: 44, name: "Rava Kesari", price: 69, veg: true }]};
+const RIDERS = [{ id: "R-17", name: "Ravi Kumar", rating: 4.8, vehicle: "KA-03-EX-2741" }, { id: "R-22", name: "Imran Pasha", rating: 4.7, vehicle: "KA-05-HN-9102" }, { id: "R-31", name: "Suresh Gowda", rating: 4.9, vehicle: "KA-01-MK-5530" }];
+const PATH = [[18, 74], [30, 70], [38, 58], [52, 54], [60, 42], [70, 36], [80, 26]];
+const STEPS = [["CONFIRMED", "Order confirmed"], ["PREPARING", "Restaurant preparing"], ["PICKED_UP", "Rider picked up"], ["OUT_FOR_DELIVERY", "Out for delivery"], ["DELIVERED", "Delivered"]];
+const DEFAULT_ADDRESS = "Flat 4B, 12th Main, Indiranagar, Bengaluru";
+const SOAP_SAMPLE = `<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:bank="http://demo-bank.example/settlement">
+  <soap:Body>
+    <bank:RecordSettlement>
+      <bank:PaymentId>pay_LAB12345</bank:PaymentId>
+      <bank:Merchant>QuickBite</bank:Merchant>
+      <bank:Amount currency="INR">399</bank:Amount>
+    </bank:RecordSettlement>
+  </soap:Body>
+</soap:Envelope>`;
+
+/* ---------------- state ---------------- */
+const S = { mode: "demo", base: "", wsBase: "", keySel: "customer", calls: [], sel: null, myReq: new Set(),
+  restaurants: [], light: false, rest: null, menu: [], cart: { restaurant_id: null, items: [], item_total: 0 }, order: null,
+  orderSock: null, eventSock: null, history: ["home"], wsCall: null, rtc: null };
+
+/* =========================================================================
+   INSPECTOR: call log, request/response panes, flow strip
+   ========================================================================= */
+function addCall(o) {
+  const c = Object.assign({ id: S.calls.length + 1, at: new Date(), from: "QuickBite app", pending: false }, o);
+  S.calls.push(c);
+  renderLogRow(c, true);
+  select(c.id);
+  $("#logn").textContent = "(" + S.calls.length + ")";
+  return c;
+}
+function refresh(c) {
+  renderLogRow(c, false);
+  if (S.sel === c.id) renderDetail(c);
+}
+function select(id) {
+  S.sel = id;
+  $$(".li").forEach(el => el.classList.toggle("sel", +el.dataset.id === id));
+  const c = S.calls.find(x => x.id === id);
+  if (c) { renderDetail(c); renderFlow(c, false); }
+}
+function statusClass(st) { return "s" + (st === undefined ? "" : String(st)[0]); }
+function renderLogRow(c, isNew) {
+  const box = $("#tab-log");
+  let el = box.querySelector(`.li[data-id="${c.id}"]`);
+  if (!el) { el = document.createElement("button"); el.className = "li"; el.dataset.id = c.id; el.onclick = () => select(c.id); box.prepend(el); }
+  const st = c.pending ? "&hellip;" : (c.status === undefined ? "" : c.status);
+  const ext = c.from !== "QuickBite app" && c.from !== "Your phone";
+  el.innerHTML = `<span class="no">#${c.id}</span><span><span class="tag t-${c.kind}">${c.kind}</span></span><span><span class="m m-${c.method}">${c.method}</span></span>`
+    + `<span class="p" title="${esc(c.path || c.url || "")}">${esc(c.path || c.url || "")}</span><span class="stb ${statusClass(c.status)}">${st}</span>`
+    + `<span class="ms">${c.ms !== undefined ? c.ms + " ms" : ""}</span><span class="who ${ext ? "ext" : ""}">${esc(c.from)} &rarr; ${esc(c.to || "")}</span>`;
+}
+function headersHtml(h) {
+  const keys = Object.keys(h || {});
+  if (!keys.length) return "";
+  return `<div class="hdrs">${keys.map(k => `<div><span class="hk">${esc(nice(k))}:</span> <span class="hv ${/api-key|signature/i.test(k) ? "key" : ""}">${esc(h[k])}</span></div>`).join("")}</div>`;
+}
+function nice(k) { return k.split("-").map(w => w ? w[0].toUpperCase() + w.slice(1) : w).join("-").replace("Api", "API").replace("Ms", "ms"); }
+function bodyHtml(v) {
+  if (v === undefined || v === null || v === "") return "";
+  if (typeof v === "string") return `<pre class="js">${v.trim().startsWith("<") ? hlXml(v) : esc(v)}</pre>`;
+  return `<pre class="js">${hlJson(v)}</pre>`;
+}
+function hlJson(v) {
+  return esc(JSON.stringify(v, null, 2)).replace(/("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(\.\d+)?([eE][+-]?\d+)?)/g, m => {
+    let c = "n"; if (m[0] === '"') c = /:$/.test(m) ? "k" : "s"; else if (m === "true" || m === "false") c = "b"; else if (m === "null") c = "nl";
+    return `<span class="${c}">${m}</span>`;
+  });
+}
+function hlXml(x) {
+  return esc(x).replace(/(&lt;\/?)([\w:.-]+)|([\w:.-]+)=("[^"]*")/g, (m, a, b, c, d) =>
+    a !== undefined ? a + '<span class="xt">' + b + "</span>" : '<span class="k">' + c + '</span>=<span class="xa">' + d + "</span>");
+}
+function renderDetail(c) {
+  const req = $("#req"), res = $("#res");
+  const url = c.url || c.path || "";
+  let r = `<div class="line1"><span class="m m-${c.method}">${c.method}</span><span>${esc(url)}</span></div>`;
+  if (c.from && c.from !== "QuickBite app") r += `<div class="lbl">From</div><div style="margin-bottom:8px">${esc(c.from)} &rarr; ${esc(c.to || "")}</div>`;
+  if (c.reqHeaders && Object.keys(c.reqHeaders).length) r += `<div class="lbl">Headers</div>` + headersHtml(c.reqHeaders);
+  if (c.kind === "GraphQL" && c.reqBody && c.reqBody.query) r += `<div class="lbl">GraphQL query (what the app asks for)</div><pre class="js" style="color:#f6a6d6">${esc(c.reqBody.query.trim())}</pre><div class="lbl" style="margin-top:10px">HTTP body (the same query, sent as JSON)</div>` + bodyHtml(c.reqBody);
+  else if (c.reqBody !== undefined && c.reqBody !== null) r += `<div class="lbl">Body</div>` + bodyHtml(c.reqBody);
+  if (c.reqNote) r += `<div class="note ${c.reqNoteKind || ""}">${c.reqNote}</div>`;
+  req.innerHTML = r;
+  let s;
+  if (c.pending && !c.frames && !c.chunks && !c.steps) s = `<div class="empty">Waiting for the answer&hellip;</div>`;
+  else {
+    s = c.status !== undefined ? `<div class="line1"><span class="stb ${statusClass(c.status)}">${c.status} ${STATUS_TEXT[c.status] || ""}</span>${c.ms !== undefined ? `<span style="color:var(--cmute);font-size:.9em">${c.ms} ms</span>` : ""}</div>` : "";
+    if (c.resHeaders && Object.keys(c.resHeaders).length) s += `<div class="lbl">Headers</div>` + headersHtml(c.resHeaders);
+    if (c.frames) s += `<div class="lbl">Messages pushed by the server (${c.frames.length})</div><div class="frames">${c.frames.slice(-40).reverse().map(f => `<div class="fr"><div class="ft">${f.t}</div>${hlJson(f.data)}</div>`).join("")}</div>`;
+    if (c.chunks) s += `<div class="lbl">Chunks as they arrived (${c.chunks.length})</div><div class="chunks">${c.chunks.map(t => `<span>${esc(t)}</span>`).join("")}</div><div class="lbl" style="margin-top:12px">Full answer</div><pre class="js">${esc(c.chunks.join(""))}</pre>`;
+    if (c.steps) s += `<div class="lbl">Connection steps</div><div class="frames">${c.steps.map(f => `<div class="fr" style="border-left-color:var(--indigo)"><div class="ft">${f.t} &middot; ${esc(f.via)}</div>${esc(f.text)}</div>`).join("")}</div>`;
+    if (c.rtcMsgs && c.rtcMsgs.length) s += `<div class="lbl" style="margin-top:12px">Messages sent directly, phone to phone</div><div class="frames">${c.rtcMsgs.map(f => `<div class="fr" style="border-left-color:var(--indigo)"><div class="ft">${f.t} &middot; ${esc(f.from)}</div>${esc(f.text)}</div>`).join("")}</div>`;
+    if (c.resBody !== undefined) s += `<div class="lbl">Body</div>` + bodyHtml(c.resBody);
+    if (c.resNote) s += `<div class="note ${c.resNoteKind || ""}">${c.resNote}</div>`;
+  }
+  res.innerHTML = s;
+  $("#res-ms").textContent = c.mode === "demo" ? "simulated" : "";
+}
+let flowTimer = null;
+function renderFlow(c, animate) {
+  const a = $("#fn-a"), g = $("#fn-g"), t = $("#fn-c"), f1 = $("#fa-1"), f2 = $("#fa-2");
+  const viaGateway = c.viaGateway !== false;
+  $("#fn-a-b").textContent = c.from; $("#fn-a-i").textContent = ICON[c.from] || "\u{1F310}";
+  $("#fn-a-s").textContent = c.fromNote || (c.from === "QuickBite app" ? "client" : "caller");
+  $("#fn-c-b").textContent = c.to || "Server"; $("#fn-c-i").textContent = ICON[c.to] || "\u2699\uFE0F";
+  $("#fn-c-s").textContent = c.access ? c.access + (c.kind ? " \u00B7 " + c.kind : "") : (c.kind || "");
+  $("#fa-1-l").textContent = c.method + " " + (c.path || c.url || "");
+  $("#fa-2-l").textContent = viaGateway ? "routed" : "";
+  [a, g, t].forEach(n => n.classList.remove("hot", "blocked", "dim"));
+  const blocked = c.blockedBy === "gateway" || (c.resBody && c.resBody.blocked_by === "API gateway");
+  $("#fn-g-s").textContent = !viaGateway ? (c.gatewayNote || "not involved") : blocked ? "\u2716 blocked: " + c.status : c.pending ? "checking key\u2026" : (c.access === "public" ? "\u2714 public, no key needed" : c.access === "webhook" ? "\u2714 checks signature" : c.access === "external" ? "outside QuickBite" : "\u2714 key OK \u00B7 routed");
+  if (!viaGateway) g.classList.add("dim");
+  if (blocked) { g.classList.add("blocked"); t.classList.add("dim"); } else if (!c.pending) { a.classList.add("hot"); t.classList.add("hot"); if (viaGateway) g.classList.add("hot"); }
+  const st = $("#fr-st");
+  st.className = "stb " + statusClass(c.status);
+  st.textContent = c.pending ? "waiting\u2026" : (c.status !== undefined ? c.status + " " + (STATUS_TEXT[c.status] || "") : "\u2014") + (c.ms !== undefined ? " \u00B7 " + c.ms + " ms" : "");
+  $("#fr-tags").innerHTML = `<span class="tag t-${c.kind}">${c.kind}</span>` + (c.access ? `<span class="acc ${c.access}">${c.access}</span>` : "");
+  if (animate) {
+    clearTimeout(flowTimer);
+    [f1, f2].forEach(x => x.classList.remove("go", "back"));
+    void f1.offsetWidth;
+    if (c.pending) { f1.classList.add("go"); flowTimer = setTimeout(() => { if (!blocked) f2.classList.add("go"); }, 260); }
+    else { f2.classList.add("back"); flowTimer = setTimeout(() => f1.classList.add("back"), 260); }
+  }
+}
+
+/* =========================================================================
+   API CLIENT (live fetch or built-in simulator)
+   ========================================================================= */
+function curKey() { return KEYS[S.keySel]; }
+function fullUrl(path) { return (S.mode === "live" ? (S.base || location.origin) : "http://127.0.0.1:8000") + path; }
+async function api(method, path, body, opt = {}) {
+  const headers = {};
+  const key = opt.key !== undefined ? opt.key : curKey();
+  if (key) headers["X-API-Key"] = key;
+  if (body !== undefined) headers["Content-Type"] = opt.raw ? (opt.contentType || "text/xml; charset=utf-8") : "application/json";
+  Object.assign(headers, opt.headers || {});
+  const reqId = "req_" + rid(); S.myReq.add(reqId);
+  const r = routeFor(path);
+  const c = addCall({ kind: opt.kind || r.style, method, path, url: fullUrl(path), reqHeaders: { ...headers }, reqBody: body, to: r.service, access: r.access,
+    pending: true, mode: S.mode, reqNote: opt.note });
+  renderFlow(c, true);
+  headers["X-Request-Id"] = reqId;
+  const t0 = performance.now();
+  let status = 0, resHeaders = {}, data;
+  try {
+    if (S.mode === "live") {
+      const res = await fetch(S.base + path, { method, headers, body: body === undefined ? undefined : (opt.raw ? body : JSON.stringify(body)) });
+      status = res.status;
+      for (const h of ["content-type", "x-gateway-route", "x-gateway-access", "x-api-style", "x-response-time-ms"]) { const v = res.headers.get(h); if (v) resHeaders[h] = v; }
+      const text = await res.text();
+      try { data = JSON.parse(text); } catch (e) { data = text; }
+    } else {
+      const res = await SIM.handle(method, path, headers, body);
+      status = res.status; resHeaders = res.headers; data = res.body;
+    }
+  } catch (e) { status = 0; data = { error: "Could not reach the server: " + e.message }; }
+  Object.assign(c, { status, resHeaders, resBody: data, ms: Math.round(performance.now() - t0), pending: false });
+  if (resHeaders["x-gateway-route"]) c.to = resHeaders["x-gateway-route"];
+  if (resHeaders["x-gateway-access"]) c.access = resHeaders["x-gateway-access"];
+  if (opt.resNote) c.resNote = opt.resNote;
+  if (status === 401 || status === 403) { c.resNote = c.resNote || "The <b>API gateway</b> stopped this request before it reached the " + esc(c.to) + ". Check the X-API-Key header on the left."; c.resNoteKind = "bad"; }
+  refresh(c); renderFlow(c, true);
+  if (status === 401 || status === 403) toast("\u26D4 Blocked by the API gateway (" + status + "): " + ((data && data.error) || ""), "bad");
+  else if (status >= 400 && !opt.quiet) toast((data && data.error) || ("Error " + status), "bad");
+  return { status, data, call: c };
+}
+
+/* ---------------- events pushed by the server (webhook, SOAP, gRPC, other clients) ---------------- */
+function onServerEvent(ev) {
+  if (ev.kind === "gateway") {
+    if (ev.request_id && S.myReq.has(ev.request_id)) return;          // our own request, already logged
+    if (["Payment provider", "QuickBite service"].includes(ev.client)) return;   // shown by their own events
+    addCall({ kind: ev.style, method: ev.method, path: ev.path, url: fullUrl(ev.path), from: ev.client, to: ev.service, access: ev.access,
+      status: ev.status, ms: ev.ms, mode: S.mode, reqNote: "This request came from <b>" + esc(ev.client) + "</b>, not from this page. The server&rsquo;s gateway saw it, so it shows up here too. Bodies are not shared.", reqNoteKind: "warn" });
+    renderFlow(S.calls[S.calls.length - 1], true);
+    return;
+  }
+  if (ev.kind === "webhook") {
+    const c = addCall({ kind: "Webhook", method: "POST", path: ev.request.url, url: fullUrl(ev.request.url), from: "Payment provider", to: "QuickBite Payment API",
+      access: "webhook", reqHeaders: ev.request.headers, reqBody: ev.request.body, status: ev.response.status, resBody: ev.response.body, mode: S.mode,
+      reqNote: "Nobody in the app clicked anything. The <b>payment provider called us</b> when the money was captured. The signature proves it is really them.",
+      resNote: "QuickBite marks the order as paid and moves on." });
+    renderFlow(c, true);
+    paymentConfirmed();
+  } else if (ev.kind === "soap") {
+    const c = addCall({ kind: "SOAP", method: "POST", path: ev.request.url, url: fullUrl(ev.request.url), from: "QuickBite Payment API", to: "Bank (older system)",
+      access: "external", viaGateway: false, gatewayNote: "behind the gateway", reqHeaders: ev.request.headers, reqBody: ev.request.body, status: ev.response.status,
+      resBody: ev.response.body, mode: S.mode, reqNote: "Server to server, behind the gateway. The bank only accepts a strict <b>XML envelope</b> that follows its WSDL contract." });
+    renderFlow(c, true);
+  } else if (ev.kind === "grpc") {
+    const c = addCall({ kind: "gRPC", method: "RPC", path: ev.request.rpc, url: ev.request.rpc, from: "Order service", to: "Delivery service", access: "private",
+      viaGateway: false, gatewayNote: "inside QuickBite", reqBody: ev.request.message, status: 200, resBody: ev.response.message, mode: S.mode,
+      reqNote: "One service calls another service&rsquo;s function. On the wire: <b>" + esc(ev.request.wire) + "</b>.", resNote: esc(ev.note), resNoteKind: "warn" });
+    renderFlow(c, true);
+    if (S.order && ev.response.message) { S.order.rider = Object.assign(S.order.rider || {}, { id: ev.response.message.rider_id, name: ev.response.message.name }); renderRider(); }
+  }
+}
+function connectEvents() {
+  if (S.mode !== "live") return;
+  try { if (S.eventSock) S.eventSock.close(); } catch (e) {}
+  const ws = new WebSocket(S.wsBase + "/ws/events");
+  ws.onmessage = m => { try { onServerEvent(JSON.parse(m.data)); } catch (e) { console.warn(e); } };
+  ws.onclose = () => { if (S.mode === "live") setTimeout(connectEvents, 2000); };
+  S.eventSock = ws;
+}
+
+/* ---------------- WebSocket: live order updates ---------------- */
+function openOrderSocket(orderId) {
+  closeOrderSocket();
+  const path = "/ws/orders/" + orderId;
+  const c = addCall({ kind: "WebSocket", method: "WS", path, url: (S.mode === "live" ? S.wsBase : "ws://127.0.0.1:8000") + path, to: "Tracking API", access: "customer",
+    reqHeaders: { "Connection": "Upgrade", "Upgrade": "websocket", "Sec-WebSocket-Version": "13" }, status: 101, frames: [], mode: S.mode,
+    reqNote: "One handshake, then the line <b>stays open</b>. The server pushes every status change and rider move by itself: no refresh, no asking again." });
+  renderFlow(c, true);
+  S.wsCall = c;
+  const onMsg = data => {
+    c.frames.push({ t: new Date().toLocaleTimeString(), data });
+    if (S.sel === c.id) renderDetail(c); else renderLogRow(c);
+    onTrackingMessage(data);
+  };
+  if (S.mode === "live") {
+    const ws = new WebSocket(S.wsBase + path);
+    ws.onmessage = m => onMsg(JSON.parse(m.data));
+    S.orderSock = { close: () => ws.close() };
+  } else {
+    S.orderSock = SIM.subscribe(orderId, onMsg);
+  }
+}
+function closeOrderSocket() { try { if (S.orderSock) S.orderSock.close(); } catch (e) {} S.orderSock = null; }
+
+/* ---------------- Streaming: help chat ---------------- */
+async function apiStream(path, body, onToken) {
+  const headers = { "Content-Type": "application/json" };
+  const key = curKey(); if (key) headers["X-API-Key"] = key;
+  const reqId = "req_" + rid(); S.myReq.add(reqId);
+  const c = addCall({ kind: "Streaming", method: "POST", path, url: fullUrl(path), reqHeaders: { ...headers }, reqBody: body, to: "Help chat API", access: "customer",
+    pending: true, chunks: [], mode: S.mode, reqNote: "The answer is not sent in one go. It <b>streams</b> in small pieces (Server-Sent Events), the way AI chat apps reply." });
+  renderFlow(c, true);
+  headers["X-Request-Id"] = reqId;
+  const t0 = performance.now();
+  const add = tok => { c.chunks.push(tok); onToken(tok); if (S.sel === c.id) renderDetail(c); };
+  try {
+    if (S.mode === "live") {
+      const res = await fetch(S.base + path, { method: "POST", headers, body: JSON.stringify(body) });
+      c.status = res.status; c.resHeaders = { "content-type": res.headers.get("content-type") || "" };
+      if (!res.ok) { c.resBody = await res.json().catch(() => ({})); throw new Error((c.resBody && c.resBody.error) || res.status); }
+      const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
+      while (true) {
+        const { value, done } = await reader.read(); if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i;
+        while ((i = buf.indexOf("\n\n")) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 2);
+          if (!line.startsWith("data:")) continue;
+          const d = line.slice(5).trim(); if (d === "[DONE]") continue;
+          add(JSON.parse(d).token);
+        }
+      }
+    } else {
+      const r = SIM.gate("POST", path, headers);
+      if (r) { c.status = r[0]; c.resBody = { error: r[1], status: r[0], blocked_by: "API gateway" }; throw new Error(r[1]); }
+      c.status = 200; c.resHeaders = { "content-type": "text/event-stream" };
+      for await (const tok of SIM.chat(body)) add(tok);
+    }
+  } catch (e) { if (!c.status) c.status = 0; toast("Help chat: " + e.message, "bad"); }
+  c.pending = false; c.ms = Math.round(performance.now() - t0); refresh(c); renderFlow(c, true);
+}
+
+/* =========================================================================
+   SIMULATOR (demo mode): same routes, same answers, no server needed
+   ========================================================================= */
+const SIM = (() => {
+  let cart, orders, nextId;
+  const subs = {};
+  function reset() { cart = { restaurant_id: null, items: [] }; orders = {}; nextId = 501; }
+  reset();
+  const H = (r, extra) => Object.assign({ "content-type": "application/json", "x-gateway-route": r.service, "x-gateway-access": r.access, "x-api-style": r.style }, extra || {});
+  function gate(method, path, headers) {
+    const r = routeFor(path); const key = headers["X-API-Key"];
+    if (r.access === "customer" || r.access === "composite") {
+      if (!key) return [401, "Missing API key. Send the header X-API-Key with your app key."];
+      if (key !== KEYS.customer) return [403, "This key is not allowed to call the " + r.service + "."];
+    }
+    if (r.access === "partner" && key !== KEYS.partner) return [key ? 403 : 401, "Partner API: only approved partners (with a partner key) can call it."];
+    if (r.access === "private") return [403, "Private API: only QuickBite's own services can call it. The gateway blocks the outside world."];
+    return null;
+  }
+  const cartView = () => ({ restaurant_id: cart.restaurant_id, restaurant: cart.restaurant_id ? RESTAURANTS.find(x => x.id === cart.restaurant_id).name : null,
+    items: cart.items, item_total: cart.items.reduce((s, i) => s + i.price * i.qty, 0) });
+  const err = (r, st, msg) => ({ status: st, headers: H(r), body: { error: msg, status: st } });
+  async function handle(method, path, headers, body) {
+    await sleep(70 + Math.random() * 110);
+    const r = routeFor(path);
+    const blocked = gate(method, path, headers);
+    if (blocked) return { status: blocked[0], headers: H(r), body: { error: blocked[1], status: blocked[0], blocked_by: "API gateway" } };
+    const [p, qs] = path.split("?"); let m;
+    const ok = (b, st = 200, extra) => ({ status: st, headers: H(r, extra), body: b });
+    if (method === "POST" && p === "/demo/reset") { reset(); return ok({ message: "Demo data cleared. Next order id is 501." }); }
+    if (method === "GET" && p === "/restaurants") return ok({ count: RESTAURANTS.length, restaurants: RESTAURANTS });
+    if (method === "GET" && (m = p.match(/^\/restaurants\/(\d+)$/))) { const x = RESTAURANTS.find(y => y.id === +m[1]); return x ? ok({ ...x, menu_items: MENUS[x.id].length, open_now: true }) : err(r, 404, `Restaurant ${m[1]} not found`); }
+    if (method === "GET" && (m = p.match(/^\/restaurants\/(\d+)\/menu$/))) { const x = RESTAURANTS.find(y => y.id === +m[1]); return x ? ok({ restaurant_id: x.id, restaurant: x.name, items: MENUS[x.id] }) : err(r, 404, `Restaurant ${m[1]} not found`); }
+    if (method === "POST" && p === "/graphql") return ok(gqlExec(body && body.query || ""));
+    if (method === "GET" && p === "/cart") return ok(cartView());
+    if (method === "POST" && p === "/cart/items") {
+      const it = Object.entries(MENUS).flatMap(([k, v]) => v.map(i => ({ ...i, rid: +k }))).find(i => i.id === body.item_id);
+      if (!it) return err(r, 404, `Menu item ${body.item_id} not found`);
+      let note = null;
+      if (cart.restaurant_id !== null && cart.restaurant_id !== it.rid) { note = "Your cart had items from another restaurant, so it was cleared."; cart.items = []; }
+      cart.restaurant_id = it.rid;
+      const line = cart.items.find(i => i.item_id === it.id);
+      if (line) line.qty += body.qty || 1; else cart.items.push({ item_id: it.id, name: it.name, price: it.price, qty: body.qty || 1 });
+      const out = { message: "Added " + it.name, ...cartView() }; if (note) out.note = note; return ok(out, 201);
+    }
+    if (method === "DELETE" && (m = p.match(/^\/cart\/items\/(\d+)$/))) {
+      const before = cart.items.length; cart.items = cart.items.filter(i => i.item_id !== +m[1]);
+      if (cart.items.length === before) return err(r, 404, `Item ${m[1]} is not in the cart`);
+      if (!cart.items.length) cart.restaurant_id = null;
+      return ok({ message: "Removed item " + m[1], ...cartView() });
+    }
+    if (method === "POST" && p === "/orders") {
+      if (!cart.items.length) return err(r, 400, "Your cart is empty. Add an item with POST /cart/items first.");
+      const x = RESTAURANTS.find(y => y.id === cart.restaurant_id); const total = cart.items.reduce((s, i) => s + i.price * i.qty, 0);
+      const o = { order_id: nextId++, restaurant: { id: x.id, name: x.name, area: x.area }, items: cart.items.map(i => ({ ...i })), item_total: total, delivery_fee: 30, total: total + 30,
+        address: (body && body.address) || DEFAULT_ADDRESS, status: "CREATED", status_label: "Waiting for payment", created_at: isoNow(), payment: null, rider: null,
+        timeline: [{ status: "CREATED", label: "Order placed", at: isoNow() }] };
+      orders[o.order_id] = o; cart = { restaurant_id: null, items: [] };
+      return ok(JSON.parse(JSON.stringify(o)), 201);
+    }
+    if ((m = p.match(/^\/orders\/(\d+)(\/address|\/summary)?$/))) {
+      const o = orders[+m[1]]; if (!o) return err(r, 404, `Order ${m[1]} not found`);
+      if (method === "GET" && !m[2]) return ok(JSON.parse(JSON.stringify(o)));
+      if (method === "PUT" && m[2] === "/address") {
+        if (["PICKED_UP", "OUT_FOR_DELIVERY", "DELIVERED"].includes(o.status)) return err(r, 409, "Too late: the rider already has your order.");
+        o.address = body.address; return ok({ message: "Address updated", order_id: o.order_id, address: o.address });
+      }
+      if (method === "GET" && m[2] === "/summary") return ok({ composite: "One call, three sources: Order API + Payment API + Delivery API",
+        order: { order_id: o.order_id, status: o.status, total: o.total, restaurant: o.restaurant.name }, payment: o.payment || { status: "NOT_PAID" },
+        delivery: { rider: o.rider, address: o.address, eta_min: o.tracking ? o.tracking.eta_min : null } });
+    }
+    if (method === "POST" && p === "/payments") {
+      const o = orders[body.order_id]; if (!o) return err(r, 404, `Order ${body.order_id} not found`);
+      if (o.status !== "CREATED") return err(r, 409, `Order ${o.order_id} is already ${o.status}.`);
+      const pid = "pay_" + Math.random().toString(36).slice(2, 10).toUpperCase();
+      o.payment = { payment_id: pid, amount: o.total, method: body.method || "UPI", status: "PENDING" }; o.status = "PAYMENT_PENDING"; o.status_label = "Payment in progress";
+      paymentJourney(o);
+      return ok({ payment_id: pid, order_id: o.order_id, amount: o.total, method: body.method || "UPI", status: "PENDING", next: "The payment provider will call POST /webhooks/payment by itself when the money is captured." }, 202);
+    }
+    if (method === "POST" && p === "/webhooks/payment") return err(r, 401, "Bad or missing signature. Only the real payment provider can call this webhook.");
+    if (method === "GET" && p === "/partner/orders") {
+      const rid2 = +((qs || "").match(/restaurant_id=(\d+)/) || [0, 101])[1]; const x = RESTAURANTS.find(y => y.id === rid2);
+      return ok({ partner: x.name + " billing software", restaurant_id: rid2, orders: Object.values(orders).filter(o => o.restaurant.id === rid2).map(o => ({ order_id: o.order_id, items: o.items, total: o.total, status: o.status })) });
+    }
+    if (method === "POST" && p === "/soap/bank") {
+      const pidm = /<bank:PaymentId>([^<]+)</.exec(body || "");
+      if (!pidm) return { status: 500, headers: { "content-type": "text/xml" }, body: soapFault("The envelope does not follow the WSDL contract.") };
+      return { status: 200, headers: { "content-type": "text/xml", "x-gateway-route": r.service, "x-gateway-access": r.access, "x-api-style": "SOAP" }, body: soapOk(pidm[1]) };
+    }
+    if (method === "GET" && p === "/soap/bank") return { status: 200, headers: { "content-type": "text/xml" }, body: WSDL_TEXT };
+    return err(r, 404, "Not Found");
+  }
+  function emit(kind, data) { setTimeout(() => onServerEvent({ kind, at: isoNow(), ...data }), 0); }
+  function push(o, type) {
+    const t = o.tracking || {};
+    const msg = { type, order_id: o.order_id, status: o.status, label: o.status_label, eta_min: t.eta_min ?? null, rider: o.rider, location: t.location || null, at: isoNow() };
+    (subs[o.order_id] || new Set()).forEach(fn => fn(msg));
+  }
+  async function paymentJourney(o) {
+    await sleep(1800);
+    const ev = { event: "payment.captured", payment_id: o.payment.payment_id, order_id: o.order_id, amount: o.total, currency: "INR", method: "UPI", captured_at: isoNow() };
+    o.payment.status = "CAPTURED"; o.payment.captured_at = ev.captured_at; o.status = "PAID"; o.status_label = "Payment successful";
+    emit("webhook", { request: { method: "POST", url: "/webhooks/payment", headers: { "Content-Type": "application/json", "X-QuickBite-Signature": "sha256=9f3c1ab07e5d42c8...", "User-Agent": "DemoPay-Webhooks/1.0" }, body: ev }, response: { status: 200, body: { received: true } } });
+    push(o, "status");
+    await sleep(800);
+    emit("soap", { request: { method: "POST", url: "/soap/bank", headers: { "Content-Type": "text/xml", "SOAPAction": "RecordSettlement" }, body: SOAP_SAMPLE.replace("pay_LAB12345", o.payment.payment_id).replace(">399<", ">" + o.total + "<") }, response: { status: 200, body: soapOk(o.payment.payment_id) } });
+    await sleep(900);
+    const rider = { ...RIDERS[Math.floor(Math.random() * RIDERS.length)], phone_masked: "+91 9XXXX X" + (1000 + Math.floor(Math.random() * 9000)) };
+    o.rider = rider;
+    emit("grpc", { request: { rpc: "quickbite.delivery.v1.DeliveryService/AssignRider", message: { order_id: o.order_id, restaurant_id: o.restaurant.id, drop_area: "Indiranagar" }, wire: "Protocol Buffers (binary) over HTTP/2" },
+      response: { status: "OK", message: { rider_id: rider.id, name: rider.name, eta_min: 24 } }, note: "Simulated in this demo: a real system would make this a gRPC call between two services." });
+    o.tracking = { eta_min: 24, location: { x: PATH[0][0], y: PATH[0][1] } };
+    const waits = [600, 3000, 4000, 1500];
+    for (let i = 0; i < 4; i++) {
+      await sleep(waits[i]); if (!orders[o.order_id]) return;
+      o.tracking.eta_min = Math.max(o.tracking.eta_min - 4, 2); o.status = STEPS[i][0]; o.status_label = STEPS[i][1]; o.timeline.push({ status: o.status, label: o.status_label, at: isoNow() }); push(o, "status");
+    }
+    for (let i = 1; i <= 18; i++) {
+      await sleep(750); if (!orders[o.order_id]) return;
+      const pos = i / 18 * (PATH.length - 1), a = PATH[Math.floor(pos)], b = PATH[Math.min(Math.floor(pos) + 1, PATH.length - 1)], f = pos - Math.floor(pos);
+      o.tracking.location = { x: +(a[0] + (b[0] - a[0]) * f).toFixed(1), y: +(a[1] + (b[1] - a[1]) * f).toFixed(1) }; o.tracking.eta_min = Math.max(1, Math.round(12 * (1 - i / 18)));
+      push(o, "location");
+    }
+    o.tracking.eta_min = 0; o.status = "DELIVERED"; o.status_label = "Delivered. Enjoy your meal!"; push(o, "status");
+  }
+  function subscribe(id, fn) {
+    (subs[id] = subs[id] || new Set()).add(fn);
+    const o = orders[id];
+    setTimeout(() => fn({ type: "hello", message: `Connected. Live updates for order ${id} will arrive here.`, order_id: id, status: o ? o.status : null, label: o ? o.status_label : null }), 60);
+    return { close: () => subs[id].delete(fn) };
+  }
+  async function* chat(body) {
+    const text = (body.message || "").toLowerCase(); const o = body.order_id ? orders[body.order_id] : null; let a;
+    if (/where|track|late|status|order/.test(text)) a = o ? `Your order #${o.order_id} from ${o.restaurant.name} is now: ${o.status_label}. ${(o.rider || {}).name || "Your rider"} will reach you in ${o.tracking && o.tracking.eta_min ? "about " + o.tracking.eta_min + " minutes" : "a few minutes"}. You can watch the rider move live on the tracking screen.` : "I could not find an active order. Place an order first, then ask me again and I will track it for you.";
+    else if (/refund|cancel|money/.test(text)) a = "Sorry to hear that! You can cancel before the rider picks up your food. Refunds go back to your UPI account in 3 to 5 working days.";
+    else if (/veg|suggest|hungry|recommend/.test(text)) a = "Try Dosa Corner for a quick South Indian breakfast, or Green Bowl Kitchen if you want something healthy. Both deliver in under 30 minutes today.";
+    else a = "Hi! I am the QuickBite help bot. Ask me where your order is, how refunds work, or what to eat. Notice how my answer arrives word by word: that is streaming, the same way AI chat apps reply.";
+    for (const w of a.split(" ")) { await sleep(90); yield w + " "; }
+  }
+  return { handle, gate, reset, subscribe, chat };
+})();
+function soapOk(pid) {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:bank="http://demo-bank.example/settlement">
+  <soap:Body>
+    <bank:RecordSettlementResponse>
+      <bank:Status>APPROVED</bank:Status>
+      <bank:Reference>BNK-${100000 + Math.floor(Math.random() * 899999)}</bank:Reference>
+      <bank:PaymentId>${pid}</bank:PaymentId>
+    </bank:RecordSettlementResponse>
+  </soap:Body>
+</soap:Envelope>`;
+}
+function soapFault(reason) { return `<?xml version="1.0" encoding="UTF-8"?>\n<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">\n  <soap:Body>\n    <soap:Fault>\n      <faultcode>soap:Client</faultcode>\n      <faultstring>${reason}</faultstring>\n    </soap:Fault>\n  </soap:Body>\n</soap:Envelope>`; }
+const WSDL_TEXT = `<?xml version="1.0" encoding="UTF-8"?>
+<!-- The CONTRACT: every SOAP client must follow exactly this shape -->
+<definitions name="DemoBankSettlement" targetNamespace="http://demo-bank.example/settlement">
+  <message name="RecordSettlementRequest">
+    <part name="PaymentId" type="xsd:string"/>
+    <part name="Merchant" type="xsd:string"/>
+    <part name="Amount" type="xsd:decimal"/>
+  </message>
+  <message name="RecordSettlementResponse">
+    <part name="Status" type="xsd:string"/>
+    <part name="Reference" type="xsd:string"/>
+  </message>
+  <portType name="SettlementPort">
+    <operation name="RecordSettlement">
+      <input message="tns:RecordSettlementRequest"/>
+      <output message="tns:RecordSettlementResponse"/>
+    </operation>
+  </portType>
+</definitions>`;
+/* tiny GraphQL executor for demo mode (enough for this schema) */
+const GQL = { Restaurant: { id: "id", name: "name", cuisine: "cuisine", rating: "rating", deliveryTime: "delivery_time", priceForOne: "price_for_one", area: "area", address: "address", emoji: "emoji", menu: "menu" },
+  MenuItem: { id: "id", name: "name", price: "price", veg: "veg" } };
+function gqlExec(q) {
+  let i = 0; const s = q.replace(/#[^\n]*/g, "");
+  const ws = () => { while (i < s.length && /[\s,]/.test(s[i])) i++; };
+  const name = () => { ws(); const m = /^[_A-Za-z][_0-9A-Za-z]*/.exec(s.slice(i)); if (!m) throw new Error("Syntax Error: Expected Name, found " + (s[i] ? '"' + s[i] + '"' : "<EOF>") + "."); i += m[0].length; return m[0]; };
+  const args = () => { ws(); const a = {}; if (s[i] !== "(") return a; i++; ws();
+    while (s[i] !== ")") { if (i >= s.length) throw new Error("Syntax Error: Expected \")\"."); const k = name(); ws(); if (s[i] !== ":") throw new Error('Syntax Error: Expected ":".'); i++; ws(); const m = /^-?\d+|^"[^"]*"/.exec(s.slice(i)); if (!m) throw new Error("Syntax Error: Unexpected value."); i += m[0].length; a[k] = m[0][0] === '"' ? m[0].slice(1, -1) : +m[0]; ws(); }
+    i++; return a; };
+  const sel = () => { ws(); if (s[i] !== "{") throw new Error('Syntax Error: Expected "{", found ' + (s[i] ? '"' + s[i] + '"' : "<EOF>") + "."); i++; const out = []; ws();
+    while (s[i] !== "}") { if (i >= s.length) throw new Error("Syntax Error: Expected Name, found <EOF>."); const f = { name: name() }; f.args = args(); ws(); if (s[i] === "{") f.sel = sel(); out.push(f); ws(); }
+    i++; return out; };
+  let fields;
+  try { ws(); if (/^(query)\b/.test(s.slice(i))) { i += 5; ws(); if (/[_A-Za-z]/.test(s[i] || "")) name(); } fields = sel(); }
+  catch (e) { return { data: null, errors: [{ message: e.message }] }; }
+  const errors = [], data = {};
+  const pick = (obj, type, sl) => {
+    if (!sl) { errors.push({ message: `Field of type '${type}' must have a selection of subfields.` }); return null; }
+    const o = {};
+    for (const f of sl) { const k = GQL[type][f.name]; if (!k) { errors.push({ message: `Cannot query field '${f.name}' on type '${type}'.` }); continue; }
+      o[f.name] = k === "menu" ? MENUS[obj.id].map(it => pick(it, "MenuItem", f.sel)) : obj[k]; }
+    return o;
+  };
+  for (const f of fields) {
+    if (f.name === "restaurants") data.restaurants = RESTAURANTS.map(r => pick(r, "Restaurant", f.sel));
+    else if (f.name === "restaurant") { const r = RESTAURANTS.find(x => x.id === f.args.id); data.restaurant = r ? pick(r, "Restaurant", f.sel) : null; }
+    else errors.push({ message: `Cannot query field '${f.name}' on type 'Query'.` });
+  }
+  return errors.length ? { data: null, errors } : { data };
+}
+
+/* =========================================================================
+   THE APP (phone screens)
+   ========================================================================= */
+let toastT = null;
+function toast(msg, kind) { const t = $("#ptoast"); t.textContent = msg; t.className = "ptoast on " + (kind || ""); clearTimeout(toastT); toastT = setTimeout(() => t.className = "ptoast", 3200); }
+function go(name, back) {
+  const cur = $(".scr.on"); const next = $("#scr-" + name);
+  if (!next || cur === next) return;
+  if (cur) { cur.classList.remove("on"); cur.classList.toggle("back", !back); setTimeout(() => cur.classList.remove("back"), 400); }
+  next.classList.add("on");
+  if (!back) S.history.push(name);
+  $$(".bnav button").forEach(b => b.classList.toggle("on", b.dataset.nav === ({ home: "home", rest: "home", cart: "cart", order: "orders", track: "orders", chat: "help", call: "orders" })[name]));
+}
+function goBack() { S.history.pop(); const prev = S.history[S.history.length - 1] || "home"; go(prev, true); }
+const rupee = n => "\u20B9" + n;
+
+async function loadRestaurants() {
+  if (S.light) {
+    const q = "{ restaurants { id name emoji rating deliveryTime } }";
+    const { status, data } = await api("POST", "/graphql", { query: q }, { kind: "GraphQL", note: "One endpoint. The app writes a <b>query</b> naming exactly the fields this card needs: nothing more comes back." });
+    if (status === 200 && data && data.data) S.restaurants = data.data.restaurants.map(r => ({ id: r.id, name: r.name, emoji: r.emoji, rating: r.rating, delivery_time: r.deliveryTime, light: true }));
+  } else {
+    const { status, data } = await api("GET", "/restaurants", undefined, { note: "Public API: the restaurant list needs no key. REST: one URL for the list, and the server sends <b>every field</b> of every restaurant." });
+    if (status === 200) S.restaurants = data.restaurants;
+  }
+  renderRestaurants();
+}
+function renderRestaurants() {
+  $("#gqlnote").classList.toggle("on", S.light);
+  $("#rlist").innerHTML = S.restaurants.map(r => `<button class="rc ${r.light ? "light" : ""}" data-r="${r.id}"><span class="em">${r.emoji}</span><span class="tx"><b>${esc(r.name)}</b>`
+    + (r.light ? "" : `<span class="cu">${esc(r.cuisine)} &middot; ${esc(r.area)}</span>`)
+    + `<span class="meta"><span class="star">&#9733; ${r.rating}</span><span>${esc(r.delivery_time)}</span>${r.light ? "" : `<span>${rupee(r.price_for_one)} for one</span>`}</span></span></button>`).join("");
+  $$("#rlist .rc").forEach(b => b.onclick = () => openRestaurant(+b.dataset.r));
+}
+async function openRestaurant(id) {
+  go("rest");
+  $("#rest-title").textContent = "Loading\u2026"; $("#menu").innerHTML = ""; $("#rest-hero").innerHTML = "";
+  const a = await api("GET", "/restaurants/" + id, undefined, { note: "REST: each restaurant has <b>its own URL</b>. GET means read." });
+  if (a.status !== 200) return;
+  S.rest = a.data;
+  $("#rest-title").textContent = a.data.name;
+  $("#rest-hero").innerHTML = `<div class="em">${a.data.emoji}</div><div><b>${esc(a.data.name)}</b><small>${esc(a.data.cuisine)}</small><small>&#9733; ${a.data.rating} &middot; ${esc(a.data.delivery_time)} &middot; ${esc(a.data.area)}</small></div>`;
+  const m = await api("GET", "/restaurants/" + id + "/menu", undefined, { note: "Same style, one level deeper: the restaurant&rsquo;s <b>menu</b> has its own URL too." });
+  if (m.status !== 200) return;
+  S.menu = m.data.items; renderMenu();
+}
+function qtyOf(itemId) { const l = (S.cart.items || []).find(i => i.item_id === itemId); return l ? l.qty : 0; }
+function renderMenu() {
+  $("#menu").innerHTML = S.menu.map(i => { const q = qtyOf(i.id);
+    return `<div class="mi"><span class="vg ${i.veg ? "" : "nv"}"></span><span class="nm"><b>${esc(i.name)}</b><span>${rupee(i.price)}</span></span>`
+      + (q ? `<button class="del" data-del="${i.id}" title="Remove (DELETE)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>` : "")
+      + `<button class="add ${q ? "has" : ""}" data-add="${i.id}">${q ? "\u00D7" + q + " &nbsp;+" : "ADD +"}</button></div>`; }).join("");
+  $$("#menu [data-add]").forEach(b => b.onclick = () => addItem(+b.dataset.add));
+  $$("#menu [data-del]").forEach(b => b.onclick = () => removeItem(+b.dataset.del));
+  updateCartBar();
+}
+function updateCartBar() {
+  const n = (S.cart.items || []).reduce((s, i) => s + i.qty, 0);
+  $("#badge").textContent = n || "";
+  $("#cartbar-l").textContent = n + (n === 1 ? " item" : " items") + " \u00B7 " + rupee(S.cart.item_total || 0);
+  $("#cartbar").classList.toggle("on", n > 0 && S.rest && S.cart.restaurant_id === S.rest.id);
+}
+async function addItem(itemId) {
+  const r = await api("POST", "/cart/items", { item_id: itemId, qty: 1 }, { note: "<b>POST</b> creates something new: a line in your cart. Needs the customer key." });
+  if (r.status === 201) { S.cart = r.data; renderMenu(); if (r.data.note) toast(r.data.note); }
+}
+async function removeItem(itemId) {
+  const r = await api("DELETE", "/cart/items/" + itemId, undefined, { note: "<b>DELETE</b> removes it. The item id is part of the URL." });
+  if (r.status === 200) { S.cart = r.data; renderMenu(); if ($("#scr-cart").classList.contains("on")) renderCart(); }
+}
+async function openCart() {
+  go("cart");
+  const r = await api("GET", "/cart", undefined, { note: "Read your cart. This one is not public: the gateway checks the <b>X-API-Key</b> first." });
+  if (r.status === 200) S.cart = r.data;
+  renderCart();
+}
+function renderCart() {
+  const c = S.cart; updateCartBar();
+  $("#cart-title").textContent = c.restaurant || "Your cart";
+  if (!c.items || !c.items.length) { $("#cart-body").innerHTML = `<div class="card" style="text-align:center;padding:30px 14px"><div style="font-size:40px">&#x1F6D2;</div><b>Your cart is empty</b><p style="color:var(--muted);font-size:13px">Open a restaurant and tap ADD.</p><button class="big alt" data-go2="home">Browse restaurants</button></div>`; $("[data-go2]").onclick = () => go("home"); return; }
+  $("#cart-body").innerHTML = `<div class="card"><h4>Items</h4>${c.items.map(i => `<div class="row"><span>${esc(i.name)} &times; ${i.qty}</span><span style="display:flex;align-items:center;gap:8px">${rupee(i.price * i.qty)}<button class="del" data-del="${i.item_id}" title="Remove (DELETE)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></span></div>`).join("")}
+    <div class="row"><span>Delivery fee</span><span>${rupee(30)}</span></div><div class="row t"><span>To pay</span><span>${rupee(c.item_total + 30)}</span></div></div>
+    <div class="card"><h4>Deliver to</h4><textarea class="addr" id="addr" rows="2">${esc(DEFAULT_ADDRESS)}</textarea></div>
+    <button class="big" id="place">Place order &rarr;</button>`;
+  $$("#cart-body [data-del]").forEach(b => b.onclick = () => removeItem(+b.dataset.del));
+  $("#place").onclick = placeOrder;
+}
+async function placeOrder() {
+  const r = await api("POST", "/orders", { address: $("#addr").value.trim() }, { note: "<b>POST /orders</b> creates a new order from the cart. Watch the status code: <b>201 Created</b>." });
+  if (r.status !== 201) return;
+  S.order = r.data; S.cart = { restaurant_id: null, items: [], item_total: 0 }; updateCartBar();
+  renderOrder(); go("order");
+}
+function renderOrder() {
+  const o = S.order;
+  $("#order-title").textContent = "Order #" + o.order_id;
+  $("#order-body").innerHTML = `<div class="ok"><div class="tick">&#10003;</div><b>Order #${o.order_id} placed</b><small>${esc(o.restaurant.name)} &middot; waiting for payment</small></div>
+    <div class="card"><h4>Bill</h4>${o.items.map(i => `<div class="row"><span>${esc(i.name)} &times; ${i.qty}</span><span>${rupee(i.price * i.qty)}</span></div>`).join("")}
+      <div class="row"><span>Delivery fee</span><span>${rupee(o.delivery_fee)}</span></div><div class="row t"><span>Total</span><span>${rupee(o.total)}</span></div></div>
+    <div class="card"><h4>Deliver to</h4><div id="addr-show" style="font-size:13.5px;margin-bottom:8px">${esc(o.address)}</div>
+      <div id="addr-edit" style="display:none"><textarea class="addr" id="addr2" rows="2">${esc(o.address)}</textarea><button class="big alt" id="addr-save" style="height:40px;margin-top:8px;font-size:13px">Save address (PUT)</button></div>
+      <button class="act" id="addr-btn" style="width:100%">&#x270F;&#xFE0F; Change address <span class="tgx m-PUT" style="background:#e0850b">PUT</span></button></div>
+    <button class="big" id="pay">Pay ${rupee(o.total)} with UPI &middot; demo</button>
+    <div class="wait" id="paywait"><span class="spin"></span><span id="paywait-t">Payment started. Waiting for the payment provider to tell QuickBite&hellip;</span></div>`;
+  $("#addr-btn").onclick = () => { $("#addr-edit").style.display = "block"; $("#addr-btn").style.display = "none"; };
+  $("#addr-save").onclick = changeAddress;
+  $("#pay").onclick = pay;
+}
+async function changeAddress() {
+  const address = $("#addr2").value.trim();
+  const r = await api("PUT", "/orders/" + S.order.order_id + "/address", { address }, { note: "<b>PUT</b> updates something that already exists: this order&rsquo;s address." });
+  if (r.status === 200) { S.order.address = r.data.address; $("#addr-show").textContent = r.data.address; $("#addr-edit").style.display = "none"; $("#addr-btn").style.display = "flex"; toast("Address updated", "good"); }
+}
+async function pay() {
+  $("#pay").disabled = true;
+  const r = await api("POST", "/payments", { order_id: S.order.order_id, method: "UPI" }, { note: "Ask the Payment API to take the money. It answers <b>202 Accepted</b> at once: the final result arrives later, by <b>webhook</b>." });
+  if (r.status !== 202) { $("#pay").disabled = false; return; }
+  S.order.payment = r.data; $("#paywait").classList.add("on");
+  openOrderSocket(S.order.order_id);
+}
+function paymentConfirmed() {
+  if (!S.order || S.paidShown === S.order.order_id) return;
+  S.paidShown = S.order.order_id;
+  const w = $("#paywait"); if (w) { w.innerHTML = "&#10003;&nbsp; Payment successful. The payment provider told QuickBite by webhook."; }
+  toast("\u2714 Payment successful (webhook received)", "good");
+  setTimeout(() => { openTracking(); }, 1300);
+}
+function openTracking() {
+  if (!S.order) return;
+  $("#track-title").textContent = "Order #" + S.order.order_id;
+  renderTimeline(); renderRider(); go("track");
+}
+function renderTimeline() {
+  const o = S.order || {}; const order = STEPS.map(s => s[0]); const idx = order.indexOf(o.status);
+  const times = {}; (o.timeline || []).forEach(t => times[t.status] = t.at);
+  $("#tl").innerHTML = STEPS.map(([st, label], i) => `<li class="${i <= idx ? "done" : ""} ${i === idx ? "now" : ""}"><i>${i <= idx ? "&#10003;" : ""}</i>${label}<em>${times[st] ? times[st].slice(11, 16) : ""}</em></li>`).join("");
+}
+function renderRider() {
+  const r = S.order && S.order.rider;
+  if (!r || !r.name) return;
+  $("#rav").textContent = r.name.split(" ").map(w => w[0]).join("");
+  $("#rname").textContent = r.name;
+  $("#rmeta").textContent = "Your delivery partner" + (r.rating ? " \u00B7 \u2605 " + r.rating : "") + (r.vehicle ? " \u00B7 " + r.vehicle : "");
+}
+function onTrackingMessage(m) {
+  if (!S.order || m.order_id !== S.order.order_id) return;
+  if (m.status && m.status !== S.order.status) {
+    S.order.status = m.status;
+    (S.order.timeline = S.order.timeline || []).push({ status: m.status, at: m.at });
+    if (m.status === "PAID") paymentConfirmed();
+    if (m.status === "DELIVERED") { toast("\u{1F389} Delivered! Enjoy your meal.", "good"); $("#livetag").innerHTML = "<i></i>DELIVERED"; }
+  }
+  if (m.rider && m.rider.name) { S.order.rider = Object.assign(S.order.rider || {}, m.rider); renderRider(); }
+  if (m.location) { const mk = $("#ridermk"); mk.style.left = m.location.x + "%"; mk.style.top = m.location.y + "%"; }
+  if (m.eta_min !== null && m.eta_min !== undefined) $("#eta").innerHTML = (m.eta_min || "0") + "<small>mins</small>";
+  renderTimeline();
+}
+async function checkStatus() {
+  if (!S.order) return toast("Place an order first");
+  const r = await api("GET", "/orders/" + S.order.order_id, undefined, { note: "The old way: the app <b>asks</b> (pull). Compare with the WebSocket, where updates arrive by themselves (push)." });
+  if (r.status === 200) toast("You asked: status is " + r.data.status_label, "good");
+}
+async function showSummary() {
+  if (!S.order) return toast("Place an order first");
+  const r = await api("GET", "/orders/" + S.order.order_id + "/summary", undefined, { note: "<b>Composite API</b>: one call that gathers answers from the Order, Payment and Delivery APIs." });
+  if (r.status !== 200) return;
+  const d = r.data;
+  $("#sheet-c").innerHTML = `<h4>Order summary</h4><div style="font-size:12px;color:var(--indigo);font-weight:700;margin-bottom:10px">Composite API &middot; 3 sources, 1 call</div>
+    <div class="card" style="background:var(--g50)"><h4>Order API</h4><div class="row"><span>Order</span><b>#${d.order.order_id}</b></div><div class="row"><span>Status</span><b>${esc(d.order.status)}</b></div><div class="row"><span>Total</span><b>${rupee(d.order.total)}</b></div></div>
+    <div class="card" style="background:var(--g50)"><h4>Payment API</h4><div class="row"><span>Payment</span><b>${esc(d.payment.status)}</b></div><div class="row"><span>Id</span><b class="mono" style="font-size:12px">${esc(d.payment.payment_id || "-")}</b></div></div>
+    <div class="card" style="background:var(--g50)"><h4>Delivery API</h4><div class="row"><span>Rider</span><b>${esc((d.delivery.rider || {}).name || "Not assigned yet")}</b></div><div class="row"><span>ETA</span><b>${d.delivery.eta_min !== null && d.delivery.eta_min !== undefined ? d.delivery.eta_min + " mins" : "-"}</b></div></div>`;
+  $("#sheet").classList.add("on");
+}
+
+/* ---------------- Help chat (streaming) ---------------- */
+function openChat() {
+  go("chat");
+  if (!$("#msgs").children.length) addMsg("Hi! Ask me anything about your order.", false);
+}
+function addMsg(text, me) { const d = document.createElement("div"); d.className = "msg" + (me ? " me" : ""); d.textContent = text; $("#msgs").appendChild(d); d.scrollIntoView({ block: "end" }); return d; }
+async function sendChat(text) {
+  if (!text.trim()) return;
+  addMsg(text, true);
+  const bubble = addMsg("", false); const cur = document.createElement("span"); cur.className = "cur"; bubble.appendChild(cur);
+  let acc = "";
+  await apiStream("/help/chat", { message: text, order_id: S.order ? S.order.order_id : null }, tok => { acc += tok; bubble.textContent = acc; bubble.appendChild(cur); bubble.scrollIntoView({ block: "end" }); });
+  cur.remove(); if (!acc) bubble.textContent = "(no answer)";
+}
+
+/* ---------------- Call rider (WebRTC) ---------------- */
+function openSignal(room, role) {
+  if (S.mode === "live") {
+    return new Promise((resolve, reject) => {
+      const ws = new WebSocket(S.wsBase + "/ws/signal/" + room);
+      const api2 = { onmessage: null, send: m => ws.send(JSON.stringify(m)), close: () => ws.close() };
+      ws.onmessage = e => api2.onmessage && api2.onmessage(JSON.parse(e.data));
+      ws.onopen = () => resolve(api2); ws.onerror = () => reject(new Error("signaling failed"));
+    });
+  }
+  const bus = (openSignal.rooms = openSignal.rooms || {})[room] = openSignal.rooms[room] || [];
+  const me = { role, onmessage: null, send: m => setTimeout(() => bus.filter(x => x !== me).forEach(x => x.onmessage && x.onmessage(JSON.parse(JSON.stringify(m)))), 220), close: () => {} };
+  bus.push(me); return Promise.resolve(me);
+}
+async function startCall() {
+  if (!S.order || !S.order.rider) return toast("Your rider is not assigned yet. Pay first.");
+  stopCall();
+  go("call");
+  const r = S.order.rider;
+  $("#cav").textContent = r.name.split(" ").map(w => w[0]).join(""); $("#cname").textContent = r.name; $("#cstate").textContent = "Connecting\u2026";
+  $("#cmsgs").innerHTML = ""; $("#wave").classList.remove("on");
+  const labels = ["Your phone creates an offer", "The signaling server passes it to the rider", "The rider&rsquo;s phone answers", "Phones swap network addresses (ICE)", "Connected directly: phone to phone"];
+  $("#csteps").innerHTML = labels.map((l, i) => `<li id="cs${i}"><i>${i + 1}</i><span>${l}</span></li>`).join("");
+  const done = i => { const el = $("#cs" + i); if (el) el.classList.add("done"); };
+  const c = addCall({ kind: "WebRTC", method: "RTC", path: "Your phone \u2194 Rider's phone", url: "peer-to-peer data channel", from: "Your phone", to: "Rider's phone", access: "customer",
+    viaGateway: S.mode === "live", gatewayNote: "only introduces", steps: [], rtcMsgs: [], pending: true, mode: S.mode,
+    reqNote: "The server only <b>introduces</b> the two phones (signaling). After that, messages go <b>directly</b> between them, not through QuickBite&rsquo;s servers. This demo sends text so no microphone is needed; a real call sends voice the same way." });
+  renderFlow(c, true);
+  const step = (text, via) => { c.steps.push({ t: new Date().toLocaleTimeString(), text, via }); if (S.sel === c.id) renderDetail(c); };
+  const room = "call-" + S.order.order_id + "-" + rid().slice(0, 4);
+  const via = S.mode === "live" ? "via signaling server (/ws/signal)" : "via signaling (simulated)";
+  try {
+    const [sigA, sigB] = await Promise.all([openSignal(room, "customer"), openSignal(room, "rider")]);
+    const pcA = new RTCPeerConnection(), pcB = new RTCPeerConnection();
+    S.rtc = { pcA, pcB, sigA, sigB, timer: null };
+    pcA.onicecandidate = e => { if (e.candidate) sigA.send({ type: "candidate", from: "customer", candidate: e.candidate.toJSON() }); };
+    pcB.onicecandidate = e => { if (e.candidate) sigB.send({ type: "candidate", from: "rider", candidate: e.candidate.toJSON() }); };
+    let iceLogged = false;
+    sigB.onmessage = async m => {
+      if (m.type === "offer") { done(1); step("Signaling server delivered the offer to the rider's phone", via); await pcB.setRemoteDescription(m.sdp); const ans = await pcB.createAnswer(); await pcB.setLocalDescription(ans); sigB.send({ type: "answer", from: "rider", sdp: pcB.localDescription.toJSON() }); done(2); step("Rider's phone answered", via); }
+      else if (m.type === "candidate") { try { await pcB.addIceCandidate(m.candidate); } catch (e) {} if (!iceLogged) { iceLogged = true; done(3); step("Network addresses (ICE candidates) swapped", via); } }
+    };
+    sigA.onmessage = async m => {
+      if (m.type === "answer") await pcA.setRemoteDescription(m.sdp);
+      else if (m.type === "candidate") { try { await pcA.addIceCandidate(m.candidate); } catch (e) {} }
+    };
+    const dcA = pcA.createDataChannel("rider-call");
+    pcB.ondatachannel = e => {
+      const dcB = e.channel;
+      dcB.onmessage = ev => { callMsg(c, "Rider's phone received", ev.data, false, true); setTimeout(() => { try { dcB.send("Sure! I am 2 minutes away. I will ring the bell."); } catch (x) {} }, 1100); };
+    };
+    dcA.onmessage = ev => callMsg(c, "Rider", ev.data, false);
+    dcA.onopen = () => {
+      clearTimeout(S.rtc && S.rtc.timer); done(3); done(4);
+      step("Direct connection open. From here, nothing passes through the server.", "peer-to-peer");
+      $("#cstate").textContent = "Connected \u00B7 direct"; $("#wave").classList.add("on");
+      c.status = 200; c.pending = false; refresh(c); renderFlow(c, true);
+      setTimeout(() => { const t = "Hi " + r.name.split(" ")[0] + ", please ring the bell at Flat 4B."; try { dcA.send(t); callMsg(c, "You", t, true); } catch (x) {} }, 700);
+    };
+    const offer = await pcA.createOffer(); await pcA.setLocalDescription(offer);
+    sigA.send({ type: "offer", from: "customer", sdp: pcA.localDescription.toJSON() }); done(0); step("Your phone created an offer (what it can send, how to reach it)", via);
+    S.rtc.timer = setTimeout(() => {
+      step("A direct path was blocked on this network. Real apps then use a relay (TURN) server; the messages below are simulated.", "fallback");
+      $("#cstate").textContent = "Connected (simulated)"; $("#wave").classList.add("on"); done(4);
+      c.status = 200; c.pending = false; c.resNote = "Fallback: this network blocked the direct path, so the chat below is simulated."; c.resNoteKind = "warn"; refresh(c);
+      const t = "Hi " + r.name.split(" ")[0] + ", please ring the bell at Flat 4B."; callMsg(c, "You", t, true);
+      setTimeout(() => callMsg(c, "Rider", "Sure! I am 2 minutes away. I will ring the bell.", false), 1200);
+    }, 8000);
+  } catch (e) {
+    step("This browser could not open a WebRTC connection (" + e.message + "). The steps below are simulated.", "fallback");
+    for (let i = 0; i < 5; i++) done(i);
+    $("#cstate").textContent = "Connected (simulated)"; $("#wave").classList.add("on");
+    c.status = 200; c.pending = false; c.resNote = "Fallback: WebRTC is not available here, so the chat below is simulated."; c.resNoteKind = "warn"; refresh(c);
+    const t = "Hi " + r.name.split(" ")[0] + ", please ring the bell at Flat 4B."; callMsg(c, "You", t, true);
+    setTimeout(() => callMsg(c, "Rider", "Sure! I am 2 minutes away. I will ring the bell.", false), 1200);
+  }
+}
+function callMsg(c, from, text, me, silent) {
+  if (!silent) { const d = document.createElement("div"); d.className = "msg" + (me ? " me" : ""); d.textContent = text; $("#cmsgs").appendChild(d); d.scrollIntoView({ block: "end" }); }
+  if (!silent) { c.rtcMsgs.push({ t: new Date().toLocaleTimeString(), from: from + " (direct)", text }); if (S.sel === c.id) renderDetail(c); }
+}
+function stopCall() {
+  if (!S.rtc) return;
+  clearTimeout(S.rtc.timer);
+  for (const k of ["pcA", "pcB", "sigA", "sigB"]) { try { S.rtc[k].close(); } catch (e) {} }
+  S.rtc = null; $("#wave").classList.remove("on");
+}
+
+/* ---------------- Access & API lab ---------------- */
+async function lab(name) {
+  const oid = S.order ? S.order.order_id : null;
+  if (name === "public") return api("GET", "/restaurants", undefined, { key: null, note: "No X-API-Key header at all, and it still works: the restaurant list is a <b>public API</b>.", quiet: true });
+  if (name === "nokey") return api("GET", "/cart", undefined, { key: null, quiet: true, note: "Same server, but the cart is not public. No key &rarr; the gateway answers <b>401 Unauthorized</b>." });
+  if (name === "wrongkey") return api("GET", "/cart", undefined, { key: KEYS.wrong, quiet: true, note: "A key is sent, but it is not a valid customer key &rarr; <b>403 Forbidden</b>." });
+  if (name === "partner") return api("GET", "/partner/orders?restaurant_id=" + (S.order ? S.order.restaurant.id : 101), undefined, { key: KEYS.partner, quiet: true, note: "A restaurant&rsquo;s billing software uses its <b>partner key</b> to pull its orders: a <b>partner API</b>." });
+  if (name === "partnerbad") return api("GET", "/partner/orders?restaurant_id=101", undefined, { key: KEYS.customer, quiet: true, note: "The customer app&rsquo;s key is valid, but <b>not for partner endpoints</b>." });
+  if (name === "private") return api("POST", "/internal/delivery/assign?order_id=" + (oid || 501), undefined, { key: KEYS.customer, quiet: true, note: "Only QuickBite&rsquo;s own services may call this <b>private API</b>. From outside, the gateway refuses even a valid key." });
+  if (name === "composite") { if (!oid) return toast("Place an order first, then try the composite API."); return showSummary(); }
+  if (name === "soap") return api("POST", "/soap/bank", SOAP_SAMPLE, { raw: true, kind: "SOAP", key: null, quiet: true, headers: { SOAPAction: '"RecordSettlement"' }, note: "SOAP: a strict <b>XML envelope</b>. Every tag must follow the bank&rsquo;s WSDL contract." });
+  if (name === "wsdl") return api("GET", "/soap/bank?wsdl", undefined, { kind: "SOAP", key: null, quiet: true, note: "The <b>WSDL</b> is SOAP&rsquo;s contract: it lists every operation and exactly which fields it takes." });
+  if (name === "hook") return api("POST", "/webhooks/payment", { event: "payment.captured", order_id: oid || 501, amount: 1 }, { key: null, quiet: true, kind: "Webhook", note: "Anyone can find a webhook URL, so the server checks a <b>signature</b>. This fake call has none &rarr; 401." });
+}
+async function runGql() {
+  const q = $("#gqlq").value;
+  const r = await api("POST", "/graphql", { query: q }, { kind: "GraphQL", quiet: true, note: "Change the fields in the box and run again. GraphQL returns <b>exactly</b> the fields you ask for." });
+  if (r.status === 200 && r.data && r.data.errors) toast("GraphQL: " + r.data.errors[0].message, "bad");
+}
+
+/* ---------------- curl ---------------- */
+function curlFor(c) {
+  if (!c || !c.method || ["WS", "RPC", "RTC"].includes(c.method)) return null;
+  let s = `curl -X ${c.method} "${c.url}"`;
+  for (const [k, v] of Object.entries(c.reqHeaders || {})) s += ` \\\n  -H "${k}: ${v}"`;
+  if (c.reqBody !== undefined && c.reqBody !== null) { const b = typeof c.reqBody === "string" ? c.reqBody : JSON.stringify(c.reqBody); s += ` \\\n  -d '${b.replace(/'/g, "'\\''")}'`; }
+  return s;
+}
+
+/* ---------------- mode, reset, wiring ---------------- */
+async function detect() {
+  const tryBase = async b => { try { const r = await fetch(b + "/health", { cache: "no-store" }); if (r.ok) { const j = await r.json(); return !!(j.service && j.service.indexOf("QuickBite") === 0); } } catch (e) {} return false; };
+  if (location.protocol.indexOf("http") === 0 && await tryBase("")) return setMode("live", "");
+  if (await tryBase("http://127.0.0.1:8000")) return setMode("live", "http://127.0.0.1:8000");
+  setMode("demo", "");
+}
+function setMode(mode, base) {
+  S.mode = mode; S.base = base;
+  S.wsBase = base ? base.replace(/^http/, "ws") : (location.protocol === "https:" ? "wss://" : "ws://") + location.host;
+  const p = $("#mode");
+  p.className = "pill " + mode;
+  p.querySelector("span").textContent = mode === "live" ? "LIVE \u00B7 " + (base ? base.replace(/^https?:\/\//, "") : location.host) : "DEMO MODE \u00B7 simulated";
+  p.title = mode === "live" ? "Talking to the real QuickBite API server" : "No server found, so the built-in simulator answers. Start the server (python main.py) and click here.";
+  $("#baseurl").textContent = mode === "live" ? (base || location.origin) : "http://127.0.0.1:8000";
+  connectEvents();
+}
+async function resetDemo() {
+  closeOrderSocket(); stopCall();
+  if (S.mode === "live") await api("POST", "/demo/reset", undefined, { quiet: true, note: "Clears the server&rsquo;s cart and orders so the next order is #501 again." });
+  else SIM.reset();
+  Object.assign(S, { cart: { restaurant_id: null, items: [], item_total: 0 }, order: null, rest: null, paidShown: null });
+  $("#msgs").innerHTML = ""; $("#livetag").innerHTML = "<i></i>LIVE &middot; WebSocket"; $("#eta").innerHTML = "--<small>mins</small>";
+  $("#ridermk").style.left = "18%"; $("#ridermk").style.top = "74%"; $("#rav").textContent = "--"; $("#rname").textContent = "Finding a rider\u2026"; $("#rmeta").textContent = "The Delivery service picks one for you";
+  S.history = ["home"]; $$(".scr").forEach(s => s.classList.remove("on", "back")); $("#scr-home").classList.add("on");
+  updateCartBar(); loadRestaurants();
+}
+function wire() {
+  $("#keysel").onchange = e => { S.keySel = e.target.value; toast("API key: " + e.target.selectedOptions[0].text + (S.keySel === "customer" ? "" : " \u2014 watch the gateway")); };
+  $("#mode").onclick = detect;
+  $("#reset").onclick = resetDemo;
+  $("#gqltog").onclick = () => { S.light = !S.light; $("#gqltog").classList.toggle("on", S.light); loadRestaurants(); };
+  $("#cartbar").onclick = openCart;
+  $$("[data-go]").forEach(b => b.onclick = () => b.dataset.go === "back" ? goBack() : go(b.dataset.go, true));
+  $$(".bnav button").forEach(b => b.onclick = () => {
+    const n = b.dataset.nav;
+    if (n === "home") go("home"); else if (n === "cart") openCart(); else if (n === "help") openChat();
+    else if (n === "orders") { if (!S.order) toast("No orders yet. Place one first!"); else if (["CREATED", "PAYMENT_PENDING"].includes(S.order.status)) go("order"); else openTracking(); }
+  });
+  $("#btn-help").onclick = openChat; $("#btn-pull").onclick = checkStatus; $("#btn-sum").onclick = showSummary; $("#btn-call").onclick = startCall;
+  $("#hang").onclick = () => { stopCall(); $("#cstate").textContent = "Call ended"; setTimeout(goBack, 500); };
+  $("#call-back").onclick = () => { stopCall(); goBack(); };
+  $("#sheet-x").onclick = () => $("#sheet").classList.remove("on");
+  $("#chatform").onsubmit = e => { e.preventDefault(); const v = $("#chatin").value; $("#chatin").value = ""; sendChat(v); };
+  $$(".quick button").forEach(b => b.onclick = () => sendChat(b.dataset.q));
+  $$("[data-tab]").forEach(b => b.onclick = () => { $$("[data-tab]").forEach(x => x.classList.toggle("on", x === b)); $$(".tabc").forEach(x => x.classList.toggle("on", x.id === "tab-" + b.dataset.tab)); });
+  $$("[data-lab]").forEach(b => b.onclick = () => lab(b.dataset.lab));
+  $("#gqlrun").onclick = runGql;
+  let fs = 14; const setFs = d => { fs = Math.max(12, Math.min(19, fs + d)); document.documentElement.style.setProperty("--ifs", fs + "px"); };
+  $("#fsdn").onclick = () => setFs(-1); $("#fsup").onclick = () => setFs(1);
+  $("#copycurl").onclick = async () => { const c = S.calls.find(x => x.id === S.sel); const s = curlFor(c); if (!s) return toast("Pick a normal HTTP request to copy it as curl"); try { await navigator.clipboard.writeText(s); toast("Copied as curl. Paste it in a terminal or import it into Postman.", "good"); }
+    catch (e) { const box = document.createElement("div"); box.innerHTML = `<div class="lbl" style="margin-top:12px">curl (select and copy)</div><pre class="js" style="user-select:all">${esc(s)}</pre>`; $("#req").appendChild(box); box.scrollIntoView({ block: "nearest" }); toast("Copy was blocked here: the curl command is shown in the Request pane"); } };
+}
+(async function start() { wire(); await detect(); loadRestaurants(); })();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

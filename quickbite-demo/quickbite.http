@@ -1,0 +1,171 @@
+# QuickBite API requests for VS Code
+# Needs the "REST Client" extension (humao.rest-client).
+# Start the server first (F5, or: cd backend -> python main.py).
+# Then click "Send Request" above any request. The answer opens on the right.
+
+@base = http://127.0.0.1:8000
+@key = qb_customer_demo_key
+@partner = qb_partner_demo_key
+
+### 0. Start fresh (next order is 501)
+POST {{base}}/demo/reset
+
+### 1. List restaurants - public, no key needed
+GET {{base}}/restaurants
+
+### 2. One restaurant - each one has its own URL
+GET {{base}}/restaurants/101
+
+### 3. Its menu
+GET {{base}}/restaurants/101/menu
+
+### 4. Add an item to the cart - POST creates (201 Created)
+POST {{base}}/cart/items
+X-API-Key: {{key}}
+Content-Type: application/json
+
+{
+  "item_id": 1,
+  "qty": 2
+}
+
+### 5. Add a juice
+POST {{base}}/cart/items
+X-API-Key: {{key}}
+Content-Type: application/json
+
+{
+  "item_id": 4,
+  "qty": 1
+}
+
+### 6. Remove the juice - DELETE removes
+DELETE {{base}}/cart/items/4
+X-API-Key: {{key}}
+
+### 7. See the cart
+GET {{base}}/cart
+X-API-Key: {{key}}
+
+### 8. Place the order - 201 Created (the next requests reuse its order_id)
+# @name order
+POST {{base}}/orders
+X-API-Key: {{key}}
+Content-Type: application/json
+
+{
+  "address": "Flat 4B, 12th Main, Indiranagar, Bengaluru"
+}
+
+### 9. Change the address - PUT updates
+PUT {{base}}/orders/{{order.response.body.$.order_id}}/address
+X-API-Key: {{key}}
+Content-Type: application/json
+
+{
+  "address": "Flat 9, 3rd Cross, HSR Layout, Bengaluru"
+}
+
+### 10. Pay - 202 Accepted; the webhook arrives about 2 seconds later (watch the terminal)
+POST {{base}}/payments
+X-API-Key: {{key}}
+Content-Type: application/json
+
+{
+  "order_id": {{order.response.body.$.order_id}},
+  "method": "UPI"
+}
+
+### 11. Order status - send it again every few seconds (pull)
+GET {{base}}/orders/{{order.response.body.$.order_id}}
+X-API-Key: {{key}}
+
+### 12. Composite API - order + payment + delivery in one call
+GET {{base}}/orders/{{order.response.body.$.order_id}}/summary
+X-API-Key: {{key}}
+
+### 13. No key -> 401 (blocked by the gateway)
+GET {{base}}/cart
+
+### 14. Wrong key -> 403
+GET {{base}}/cart
+X-API-Key: qb_wrong_key_123
+
+### 15. Partner API with the partner key -> 200
+GET {{base}}/partner/orders?restaurant_id=101
+X-API-Key: {{partner}}
+
+### 16. Partner API with the customer key -> 403
+GET {{base}}/partner/orders?restaurant_id=101
+X-API-Key: {{key}}
+
+### 17. Private API from outside -> 403
+POST {{base}}/internal/delivery/assign?order_id=501
+X-API-Key: {{key}}
+
+### 18. Fake webhook without a signature -> 401
+POST {{base}}/webhooks/payment
+Content-Type: application/json
+
+{
+  "event": "payment.captured",
+  "order_id": 501,
+  "amount": 1
+}
+
+### 19. GraphQL - ask for exactly the fields you need
+POST {{base}}/graphql
+Content-Type: application/json
+X-REQUEST-TYPE: GraphQL
+
+{
+  restaurants {
+    name
+    rating
+    deliveryTime
+  }
+}
+
+### 20. GraphQL - one restaurant with its menu
+POST {{base}}/graphql
+Content-Type: application/json
+X-REQUEST-TYPE: GraphQL
+
+{
+  restaurant(id: 101) {
+    name
+    menu {
+      name
+      price
+    }
+  }
+}
+
+### 21. SOAP - strict XML envelope to the bank
+POST {{base}}/soap/bank
+Content-Type: text/xml; charset=utf-8
+SOAPAction: "RecordSettlement"
+
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:bank="http://demo-bank.example/settlement">
+  <soap:Body>
+    <bank:RecordSettlement>
+      <bank:PaymentId>pay_VSCODE01</bank:PaymentId>
+      <bank:Merchant>QuickBite</bank:Merchant>
+      <bank:Amount currency="INR">399</bank:Amount>
+    </bank:RecordSettlement>
+  </soap:Body>
+</soap:Envelope>
+
+### 22. The bank's contract (WSDL)
+GET {{base}}/soap/bank?wsdl
+
+### 23. Streaming - the help bot's answer arrives word by word
+POST {{base}}/help/chat
+X-API-Key: {{key}}
+Content-Type: application/json
+
+{
+  "message": "Where is my order?",
+  "order_id": 501
+}
